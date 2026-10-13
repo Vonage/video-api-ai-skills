@@ -3,7 +3,7 @@ name: vonage-video
 description: Covers the Vonage Video conceptual model — sessions, publishers, subscribers, tokens, the terminal-vs-transient connection lifecycle, and teardown — plus the failure modes AI tools most often produce. Use when building any real-time video application with Vonage Video on any platform (web, iOS, Android, React).
 metadata:
   author: vonage
-  version: "0.2.1"
+  version: "0.3.0"
   product: video
   docs: https://developer.vonage.com/en/video/overview
 ---
@@ -99,6 +99,20 @@ naming into generated code. Where the two sources disagree, developer.vonage.com
 
    Where the SDK recommends stopping publishers before disconnecting, treat their
    stream-destroyed message as the trigger to continue — again a callback, not a wait.
+
+## Prefer Awaitable Code
+
+Where the SDK offers promises (the web SDK does from 2.35.1), prefer them over callbacks for
+one-off operations such as connecting, publishing and subscribing. Check the SDK reference for
+how each operation is awaited — awaiting a call that does not return a promise resumes
+immediately, before the operation has finished.
+
+Lifecycle changes — streams appearing or ending, reconnecting, disconnecting — stay as event
+listeners.
+
+Where the SDK has no promises or awaitable code, wrap its callbacks in the platform's
+async/await and resolve each wait exactly once (see Connection Lifecycle below). If there is no
+async/await, use the callback rules above.
 
 ## Connection Lifecycle — Terminal vs Transient
 
