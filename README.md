@@ -1,2 +1,41 @@
 # video-api-ai-skills
-Skills that improve the interaction with Vonage SDK
+
+Skills that improve the interaction with Vonage SDK.
+
+Works with Claude Code, Codex, Cursor, GitHub Copilot, Windsurf, Kiro, and any other tool that
+reads [Agent Skills](https://agentskills.io).
+
+## Layout
+
+```
+skills/
+  sdk/        # general Vonage Video SDK usage
+  migration/  # moving from other providers (e.g. Twilio) to Vonage
+  vera/       # working with the VERA reference apps (web, Android, iOS)
+```
+
+Each skill is a folder with a `SKILL.md`. Skill names must be unique across all groups, because
+installed skills share one namespace.
+
+## Install
+
+| Scope | Command |
+|---|---|
+| One skill | `npx skills add Vonage/video-api-ai-skills --skill vonage-video` |
+| All skills | `npx skills add Vonage/video-api-ai-skills` |
+| Globally | `npx skills add Vonage/video-api-ai-skills -g` |
+
+For Kiro, pass `-a kiro-cli` to install into `.kiro/skills/`.
+
+## Available skills
+
+| Skill | Group | Type | Covers |
+|---|---|---|---|
+| [`vonage-video`](skills/sdk/vonage-video/SKILL.md) | sdk | base | Session/publisher/subscriber model, tokens, terminal-vs-transient lifecycle, teardown, publish state |
+| [`vonage-video-screenshare`](skills/sdk/vonage-video-screenshare/SKILL.md) | sdk | task | Screen publisher swap, capture configuration, restoring the camera |
+| [`vonage-video-signaling`](skills/sdk/vonage-video-signaling/SKILL.md) | sdk | task | In-session messaging, the echo rule, delivery during reconnection |
+| [`vonage-video-quality`](skills/sdk/vonage-video-quality/SKILL.md) | sdk | task | Media statistics, cumulative-counter deltas, stopping pollers on disconnect |
+
+**Planned:** Twilio → Vonage migration skills (`skills/migration/`) and VERA skills for web,
+Android and iOS (`skills/vera/`).
+
