@@ -31,12 +31,13 @@ Ask before starting if the target repo, the part of the app in scope (for exampl
 ## Scope (v1)
 
 - In scope: browser apps using `twilio-video` (npm or CDN), plus one Node token endpoint.
-- Out of scope: iOS, Android, React Native, Twilio server SDKs in other languages, Twilio REST automation. Report these as out-of-scope hits; do not port them.
+- Out of scope: iOS, Android, React Native, Twilio server SDKs in other languages. Report these as out-of-scope hits; do not port them.
+- Twilio REST calls for Rooms, Recordings, Recording Rules, Compositions, and status callbacks found inside the in-scope app (token endpoint or client) are a gap (see G9), not out of scope — they need a replacement decision, not a skip.
 - Target: the Vonage Video API with Application ID and private key authentication. Do not target legacy OpenTok API key/secret projects.
 
 ## Prerequisites
 
-- `rg` (ripgrep) installed. Node.js 18+ for the token endpoint.
+- `rg` (ripgrep) installed. Node.js 22+ for the token endpoint (required by the pinned `@vonage/video@1.31.1` server dependency).
 - A Vonage account and an Application with the Video capability enabled (see the onboarding checklist). The developer needs the Application ID and the private key file path. The agent never needs the key contents.
 
 ## Rules
@@ -73,7 +74,14 @@ Q='["\x27\x60]'
 RG=(rg --sort path --line-number --no-heading --color=never --max-columns 220 --max-columns-preview
     -g '!**/node_modules/**' -g '!**/dist/**' -g '!**/build/**' -g '!**/coverage/**'
     -g '!*.min.js' -g '!*.map' -g '!*.md' -g '!package-lock.json' -g '!yarn.lock' -g '!pnpm-lock.yaml')
-scan() { printf '\n### %s\n' "$1"; "${RG[@]}" -e "$2" . || echo '(none)'; }
+scan() {
+  printf '\n### %s\n' "$1"
+  "${RG[@]}" -e "$2" .
+  local status=$?
+  if [ "$status" -eq 1 ]; then echo '(none)'
+  elif [ "$status" -ne 0 ]; then echo "SCAN ERROR (rg exit $status) — aborting, inventory is incomplete" >&2; exit "$status"
+  fi
+}
 
 scan DEPS      "\"(twilio-video|twilio|@twilio/[a-z-]+)\"\s*:|require\(\s*${Q}twilio(-video)?${Q}\s*\)|from\s+${Q}twilio(-video)?${Q}|import\(\s*${Q}twilio-video|Twilio\.Video|sdk\.twilio\.com|media\.twiliocdn\.com|twilio-video(\.min)?\.js"
 scan CONNECT   "\b(Video\.)?connect\(\s*[\w.\$\"\x27\x60]*[Tt]oken|\bname\s*:\s*\w*[Rr]oom\w*|\.name\s*=\s*\w*[Rr]oom\w*"
@@ -87,7 +95,11 @@ scan TOKEN     "\bAccessToken\b|\bVideoGrant\b|\btoJwt\s*\(|\bTWILIO_[A-Z_]+\b|n
 scan DOMAINS   "twilio\.com|twiliocdn\.com|twil\.io|[Cc]ontent-[Ss]ecurity-[Pp]olicy|connect-src|media-src"
 
 printf '\n### FILES (import or load Twilio)\n'
-"${RG[@]}" -l -e "require\(\s*${Q}twilio(-video)?${Q}\s*\)|from\s+${Q}twilio(-video)?${Q}|Twilio\.Video|sdk\.twilio\.com" . | sort || echo '(none)'
+"${RG[@]}" -l -e "require\(\s*${Q}twilio(-video)?${Q}\s*\)|from\s+${Q}twilio(-video)?${Q}|Twilio\.Video|sdk\.twilio\.com" . | sort
+status=${PIPESTATUS[0]}
+if [ "$status" -eq 1 ]; then echo '(none)'
+elif [ "$status" -ne 0 ]; then echo "SCAN ERROR (rg exit $status) — aborting, inventory is incomplete" >&2; exit "$status"
+fi
 SCAN
 ```
 
@@ -252,10 +264,11 @@ Client connect skeleton:
 ```js
 const OT = require('@vonage/client-sdk-video');
 
-async function joinRoom(roomName, identity) {
-  const res = await fetch(`/token?roomName=${encodeURIComponent(roomName)}&identity=${encodeURIComponent(identity)}`);
+async function joinRoom(roomName) {
+  // identity is derived server-side from the authenticated session; do not send it from the client.
+  const res = await fetch(`/token?roomName=${encodeURIComponent(roomName)}`, { credentials: 'include' });
   if (!res.ok) throw new Error(`Token request failed: ${res.status}`);
-  const { applicationId, sessionId, token } = await res.json();
+  const { applicationId, sessionId, token, identity } = await res.json();
 
   const session = OT.initSession(applicationId, sessionId);
   session.on('streamCreated', ({ stream }) => {
@@ -271,12 +284,18 @@ async function joinRoom(roomName, identity) {
   publisher.on('videoElementCreated', ({ element }) => {
     document.getElementById('local').appendChild(element);
   });
-  await new Promise((resolve, reject) => session.publish(publisher, err => (err ? reject(err) : resolve())));
+  try {
+    await new Promise((resolve, reject) => session.publish(publisher, err => (err ? reject(err) : resolve())));
+  } catch (err) {
+    publisher.destroy();
+    session.disconnect();
+    throw err;
+  }
   return { session, publisher };
 }
 ```
 
-Token endpoint (Node, Express). It replaces `AccessToken` + `VideoGrant`:
+Token endpoint (Node, Express). It replaces `AccessToken` + `VideoGrant`. Gate it behind the app's own authentication/authorization middleware (for example a session or JWT check that resolves the caller's own user id and the rooms they are allowed to join) — do not trust client-supplied `identity` or `roomName` alone:
 
 ```js
 // Env (names only, never commit values):
@@ -300,9 +319,16 @@ async function sessionIdFor(roomName) {
   return sessions.get(roomName);
 }
 
-app.get('/token', async (req, res) => {
-  const { identity, roomName } = req.query;
-  if (!identity || !roomName) return res.status(400).json({ error: 'identity and roomName are required' });
+// requireAuth is the app's existing auth middleware; it must populate req.user
+// and reject the request (401/403) before this handler runs.
+app.get('/token', requireAuth, async (req, res) => {
+  const { roomName } = req.query;
+  if (!roomName) return res.status(400).json({ error: 'roomName is required' });
+  // Derive identity from the authenticated principal, never from client input.
+  const identity = req.user.id;
+  if (!(await userMayJoinRoom(req.user, String(roomName)))) {
+    return res.status(403).json({ error: 'Not authorized for this room' });
+  }
   try {
     const sessionId = await sessionIdFor(String(roomName));
     const token = video.generateClientToken(sessionId, {
@@ -310,7 +336,7 @@ app.get('/token', async (req, res) => {
       data: String(identity).slice(0, 1000), // visible to other participants; no personal data
       expireTime: Math.floor(Date.now() / 1000) + 4 * 60 * 60, // absolute epoch seconds, max 24 h
     });
-    res.json({ applicationId: process.env.VONAGE_APPLICATION_ID, sessionId, token });
+    res.json({ applicationId: process.env.VONAGE_APPLICATION_ID, sessionId, token, identity });
   } catch (err) {
     sessions.delete(String(roomName));
     res.status(500).json({ error: 'Could not create session or token' });
@@ -318,7 +344,7 @@ app.get('/token', async (req, res) => {
 });
 ```
 
-Flag in the report: the original Twilio endpoint, like this example, has no authentication. Recommend that the user gate `/token` behind their own auth before production.
+`requireAuth` and `userMayJoinRoom` are placeholders for the app's existing authentication and room-authorization logic — wire them to what the app already uses (session cookie, JWT, OAuth, etc.). Never issue a token to an unauthenticated caller or let the caller choose its own identity.
 
 ## Step 5 — Verify
 
