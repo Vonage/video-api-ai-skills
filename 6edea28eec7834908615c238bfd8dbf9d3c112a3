@@ -1,0 +1,14 @@
+CONTRIBUTING.md
+  h_4202290f411bdc 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6edea28eec7834908615c238bfd8dbf9d3c112a3",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
