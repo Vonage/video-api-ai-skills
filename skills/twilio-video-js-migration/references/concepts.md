@@ -1,6 +1,6 @@
 # Twilio Video → Vonage Video concept, API, event, and gap mapping
 
-Used by Step 2 — Classify in `SKILL.md`. Map every scanner hit with the tables below.
+Used by step 1 (scan and classify) and step 3 (port) in `SKILL.md`. Map every scanner hit with the tables below. Verified against the versions listed in `SKILL.md`; a Twilio API not listed here is unmapped (see the Rules in `SKILL.md`). When adding a row, verify it against both SDK references.
 
 ## Concepts
 
