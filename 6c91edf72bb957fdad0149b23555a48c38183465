@@ -1,0 +1,22 @@
+skills/twilio-video-js-migration/SKILL.md
+  h_25498f8d57a266 2,8,24,27-37,42-43,46,51,60,63,69,82,85,92,109-110,115,118,127,148
+skills/twilio-video-js-migration/assets/client.js
+  h_25498f8d57a266 1-27
+skills/twilio-video-js-migration/assets/token-endpoint.js
+  h_25498f8d57a266 1-37
+skills/twilio-video-js-migration/references/concepts.md
+  h_25498f8d57a266 3
+skills/twilio-video-js-migration/scripts/scan.sh
+  h_25498f8d57a266 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c91edf72bb957fdad0149b23555a48c38183465",
+  "prompts": {},
+  "humans": {
+    "h_25498f8d57a266": {
+      "author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}

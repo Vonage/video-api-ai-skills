@@ -1,0 +1,28 @@
+skills/twilio-video-migration/SKILL.md
+  s_b9d933e16d37cb::t_2d7db7250430ee 271
+  s_b9d933e16d37cb::t_353fa3c14cdc36 77-84
+  s_b9d933e16d37cb::t_316aa74c195d5d 298,322-331,347
+  s_b9d933e16d37cb::t_d4d03bf53fe34a 267-269
+  s_b9d933e16d37cb::t_51696da34732ca 40
+  s_b9d933e16d37cb::t_06a27d71370839 287-293
+  s_b9d933e16d37cb::t_c7dd3fcd77b207 339
+  s_b9d933e16d37cb::t_10e1fe10fb3660 98,100-102
+  s_b9d933e16d37cb::t_a712f21c0ba6fa 34-35
+  s_b9d933e16d37cb::t_468bee3e1be697 99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d1619bc882d2178e3fba0cb4cd0ba5897d83b8d9",
+  "prompts": {},
+  "sessions": {
+    "s_b9d933e16d37cb": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_4f766ab9-8900-41e3-9dff-03562ce5170c",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+skills/twilio-video-migration/reference/concepts.md
+  s_b9d933e16d37cb::t_147c1ab7cf9509 1-83
+skills/twilio-video-migration/SKILL.md
+  s_b9d933e16d37cb::t_4fa5d468d240b9 116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ab06fa797890b4931ec6123d2cf51e970eab0fda",
+  "prompts": {},
+  "sessions": {
+    "s_b9d933e16d37cb": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_4f766ab9-8900-41e3-9dff-03562ce5170c",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
