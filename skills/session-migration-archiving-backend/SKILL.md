@@ -43,8 +43,9 @@ the backend (not the client) guarantees a single restart regardless of participa
 - **Backend owns the restart**, not the client. One restart per session, no races.
 - **The `serverRotation` flag is the bridge between two webhooks.** The `/hooks/session`
   `sessionDestroyed` event carries `reason: 'serverRotation'`; the later `/hooks/archive`
-  `stopped` event does **not** carry a usable reason. So `/hooks/session` must persist a
-  `serverRotationPending` flag that the archive `stopped` handler reads.
+  `stopped` event does **not** carry a usable reason. So each webhook persists its own signal
+  (`serverRotationSeen` from `/hooks/session`, `archiveStopped` from `/hooks/archive`) and the
+  restart fires when the pair is complete — working in either delivery order.
 - **On server rotation, do NOT stop archives** in the session handler — Vonage already stops
   them and we want them to restart. For every other `sessionDestroyed` reason, stop all archives
   and clear state.
@@ -131,9 +132,14 @@ separately** — session and archive live in different sections.
    `<PUBLIC_BACKEND_URL>/hooks/archive` (fires on `started`/`stopped`/`uploaded`/... transitions).
 4. Save each section. Verify reachability by triggering a real session (create → destroy) or an
    archive start/stop and confirming the POST lands on your backend.
-5. **Secure Callbacks (recommended):** Vonage offers signed callbacks so you can verify a request
-   genuinely came from Vonage and was not tampered with. If enabled, validate the signature in the
-   `/hooks/*` handlers. Treat this as the auth layer for the otherwise-public webhook endpoints.
+5. **Secure Callbacks (REQUIRED):** the `/hooks/*` endpoints are public, so they MUST authenticate
+   every request before acting on it — otherwise anyone who knows a `sessionId` can forge a
+   `sessionDestroyed` to stop archives, or forge rotation/`stopped` events to trigger a restart.
+   Enable Vonage signed callbacks and **validate the signature as the first step of each handler,
+   rejecting with 401/403 before any state read, state change, or archive operation.** This is the
+   auth layer for the otherwise-public webhooks; treat it as a deployment requirement, not an
+   optional hardening step. (If signed callbacks are unavailable in your plan, gate the endpoints
+   behind an equivalent shared-secret check with the same "verify before any side effect" rule.)
 
 URLs must be publicly reachable over HTTPS. Locally, expose the backend through a tunnel and
 register that HTTPS URL; on VCR use the deployed instance URL. Sources (paraphrased, content
@@ -144,22 +150,25 @@ and [Secure Callbacks](https://developer.vonage.com/en/opentok/guides/secure-cal
 
 Add these as explicit acceptance requirements when planning the feature: "the two webhooks are
 registered and reachable, session monitoring is on, and a server rotation restarts the archive
-exactly once." Note the endpoints are currently unauthenticated by design (Vonage webhooks);
-if the deployment exposes them publicly, consider a shared-secret/signature check as a follow-up.
+exactly once." Callback signature verification (Secure Callbacks, step 5 above) is a deployment
+requirement, not an optional follow-up — see that step and Implementation checklist §5 for the
+"verify before any side effect" rule.
 
 ## Business & timing rules (easy to miss, decide explicitly)
 
-- **The restart window is bounded (~30s).** In VCR storage the `serverRotationPending` flag is
-  set with a **short 30s TTL**, while normal session/archive keys live ~4h. Rationale: the two
-  webhooks (`/hooks/session` serverRotation → `/hooks/archive` stopped) arrive back-to-back; if
-  the archive-stopped event does not arrive within that window the flag is considered stale and
-  archiving is **not** restarted. This deliberately avoids resurrecting recordings long after a
-  rotation. If you reimplement storage, preserve this short-TTL semantic (not the 4h one) for the
-  pending flag.
+- **The restart window is bounded (~30s).** In VCR storage **both rotation signals**
+  (`serverRotationSeen`, `archiveStopped`) are set with a **short 30s TTL**, while normal
+  session/archive keys live ~4h. Rationale: the two webhooks (`/hooks/session` serverRotation and
+  `/hooks/archive` stopped) arrive close together in either order; if the second does not arrive
+  within that window the lone signal self-expires and archiving is **not** restarted. This
+  deliberately avoids resurrecting recordings long after a rotation. If you reimplement storage,
+  preserve this short-TTL semantic (not the 4h one) for both signals.
 - **Exactly one restart per rotation, one archive per session.** `archiveIds` is an array, but a
-  rotation triggers a single `startArchive`, not one per previously-active archive. The flag is
-  consumed (set to false / deleted) before restarting so concurrent webhook redeliveries can't
-  double-start. This keeps recording continuous without multiplying archives (and cost).
+  rotation triggers a single `startArchive`, not one per previously-active archive. The signal
+  pair is claimed with an **atomic clear-both** (`claimServerRotationRestart`, see storage §1) so
+  that out of any number of concurrent or redelivered webhook completions, exactly one wins and
+  restarts — a get-then-clear would let two readers both observe the pair and double-start. This
+  keeps recording continuous without multiplying archives (and cost).
 - **Cost awareness.** Every restarted archive bills like a new recording. Restart only on genuine
   `serverRotation`; for any other `sessionDestroyed` reason, actively stop archives to avoid
   orphaned billable resources.
@@ -169,6 +178,15 @@ if the deployment exposes them publicly, consider a shared-secret/signature chec
   enables). Confirm this is acceptable for the deployment's jurisdiction.
 - **Storage entries are ephemeral.** Session/archive keys expire (~4h) and refresh on access;
   after expiry a room maps to a different session. Migration state must not assume permanence.
+- **Keep recovery state alive for the whole active session.** The restart helper needs the
+  `sessionId → sessionKey` mapping to still exist at rotation time. A ~4h TTL that only refreshes
+  on access is a trap: a continuously connected session can run >4h with no joins or backend
+  reads, so the mapping expires **before** the ~8h rotation and the helper finds no `sessionKey`
+  and silently skips the restart. Either renew the session/archive recovery state actively for the
+  lifetime of a connected session (e.g. refresh on the session-monitoring heartbeat / periodic
+  tick, not just on joins), or back it with a durable lookup that outlives the rotation window.
+  The two rotation signals keep their separate short ~30s TTL — this renewal applies to the
+  recovery mapping and archive state, not to those signals.
 
 ## Vonage webhooks — semantics you must know first
 
@@ -206,14 +224,28 @@ is skipped) so Vonage does not retry unnecessarily.
 ### 1. Session storage contract (`backend/storage/sessionStorage.ts`)
 Add to the `SessionStorage` interface the state needed for migration:
 - `setArchiveIds({ sessionId, archiveIds })` / `getArchiveIds({ sessionId }): string[]`
-- `setServerRotationPending({ sessionId, pending })` / `getServerRotationPending({ sessionId }): boolean`
+- `markServerRotationSeen({ sessionId })` — record signal A (set by the `/hooks/session`
+  rotation path).
+- `markArchiveStopped({ sessionId })` — record signal B (set by the `/hooks/archive` `stopped`
+  path). Two separate signals, rather than one "pending" flag, are what let recovery work in
+  either webhook delivery order: whichever hook records last completes the pair.
+- `claimServerRotationRestart({ sessionId }): boolean` — **atomic claim of the pair.** In ONE
+  storage op: if BOTH signals are set, clear both and return `true` to exactly one caller;
+  otherwise return `false`. This is the primitive the reconcile helper uses and is what guarantees
+  "one restart per rotation" under concurrent/redelivered webhooks. A `get` of each signal followed
+  by a separate `clear` is NOT a substitute — two concurrent completions would both observe the pair.
+- `clearServerRotationSignals({ sessionId })` — drop both signals (used by the non-rotation
+  `sessionDestroyed` path so a real end is never later mistaken for a rotation).
 - `getSessionKeyBySessionId({ sessionId }): string | null` (needed to restart via a sessionKey)
 - Existing: `setSession`, `getSessionKeyByRoomName`.
 
-Implement in every storage backend (`inMemorySessionStorage`, `vcrSessionStorage`).
-`setServerRotationPending`/`getServerRotationPending` should no-op / default `false` when the
-session is unknown rather than throw, since webhooks can arrive for evicted sessions. In VCR give
-the pending flag the short ~30s TTL (see Business & timing rules).
+Implement in every storage backend (`inMemorySessionStorage`, `vcrSessionStorage`). The `mark*`
+and `claim*` operations should no-op / return `false` when the session is unknown rather than
+throw, since webhooks can arrive for evicted sessions. In VCR give **both signals** the short
+~30s TTL (see Business & timing rules) so an unpaired signal self-expires, and implement
+`claimServerRotationRestart` with an atomic storage primitive (e.g. a Lua/transaction or
+compare-and-delete over the two keys), not a read-then-clear pair. In-memory, a synchronous
+check-then-delete is already atomic within the event loop.
 
 ### 2. Webhook payload schemas (`backend/routes/video/schemas/`)
 Zod schemas, parsed with `assertResult(..., makeBadRequestErrorHandler(...))`:
@@ -240,7 +272,11 @@ Zod schemas, parsed with `assertResult(..., makeBadRequestErrorHandler(...))`:
   After a rotation the archive restarts with a brand new id that the backend learns from the
   archive webhooks, while the client may still cache the old one. Decode `sessionKey` →
   `sessionId`, read stored `archiveIds`, then resolve with an IIFE:
-  - storage empty → fall back to the client's `archiveId` (last resort);
+  - storage empty and client's `archiveId` present → fall back to the client's id (last resort);
+  - storage empty and client's `archiveId` absent → **return a controlled bad-request error and do
+    NOT call `next()` or the SDK** (neither source has an id; the handler's `archiveId!` non-null
+    assertion does not validate at runtime, so an unvalidated `undefined` would otherwise reach
+    `this.video.stopArchive`);
   - client's id is present in storage → keep it;
   - client's id is stale (not in storage) or absent, and storage has ids → use `storedArchiveIds[0]`.
   Inject the resolved id into `input` before `next()`.
@@ -249,25 +285,53 @@ Zod schemas, parsed with `assertResult(..., makeBadRequestErrorHandler(...))`:
 - `onSettled$` for create/join session: persist `{ sessionId, sessionKey, roomName }`.
 
 ### 5. The two webhooks (`backend/routes/video/video.ts`)
+- **FIRST line of every `/hooks/*` handler — verify before any side effect.** These routes are
+  public, so validate the Vonage callback signature (Secure Callbacks) as the very first step and
+  **reject unverified requests with 401/403 before reading or mutating any state or touching
+  archives.** Only after verification passes do you branch on the event. This is non-negotiable:
+  without it a caller who knows a `sessionId` can forge `sessionDestroyed`/`stopped` events to
+  stop or restart archives.
+- **Restart needs BOTH signals and must work in either delivery order.** The two webhooks
+  (`/hooks/session` `serverRotation` and `/hooks/archive` `stopped`) can arrive in any order or be
+  redelivered. So each one only *records its own signal* and then calls the shared reconcile helper;
+  the restart fires when the pair is complete, regardless of which arrived last. Do NOT trigger the
+  restart from the `stopped` handler alone — if `stopped` lands before the rotation webhook it would
+  see no pending rotation and the later session webhook would never re-trigger, leaving recording
+  dead (the exact out-of-order bug).
 - `POST /hooks/session`: only act on `event === 'sessionDestroyed'`.
-  - If `reason === 'serverRotation'` → `setServerRotationPending({ sessionId, pending: true })`
-    and **leave archives running** (empty stop list).
-  - Otherwise → stop all archiveIds via `Promise.allSettled`, then clear `archiveIds`.
+  - If `reason === 'serverRotation'` → `markServerRotationSeen({ sessionId })`, **leave archives
+    running** (empty stop list), then call `reconcileServerRotationRestart({ sessionId })`.
+  - Otherwise → stop all archiveIds via `Promise.allSettled`, then clear `archiveIds` and any
+    rotation/stopped markers (a real end must not later be mistaken for a rotation).
 - `POST /hooks/archive`: only act on `started` / `stopped`.
   - `started` → add id to `archiveIds` (Set dedupe).
-  - `stopped` → remove id from `archiveIds`, then call `restartArchivingAfterServerRotation`.
+  - `stopped` → remove id from `archiveIds`, `markArchiveStopped({ sessionId })`, then call
+    `reconcileServerRotationRestart({ sessionId })`.
 - Wrap handler bodies in `assertResult(..., makeInternalErrorHandler(...))` and always
   `return res.status(200).send()` (ack webhooks even when skipped).
 
-### 6. Restart helper (`backend/routes/video/helpers/restartArchivingAfterServerRotation.ts`)
+### 6. Reconcile helper (`backend/routes/video/helpers/reconcileServerRotationRestart.ts`)
+Called from BOTH hooks. It restarts only when the rotation signal AND the archive-stopped signal
+are both present — so it works whichever webhook arrived last — and it claims that pair atomically
+so exactly one caller restarts.
 ```
-if (!getServerRotationPending(sessionId)) return;      // fast-fail, only rotations
-setServerRotationPending(sessionId, false);            // consume the flag (idempotent)
+// ATOMIC claim of the (serverRotationSeen && archiveStopped) pair in ONE storage op:
+// if both signals are set, clear BOTH and return true; otherwise return false.
+const claimed = await claimServerRotationRestart(sessionId);
+if (!claimed) return;                                  // pair incomplete, or another caller won it
 const sessionKey = getSessionKeyBySessionId(sessionId);
 if (!sessionKey) return;
 const { error } = await tryCatch(() => videoClient.startArchive({ sessionKey }));
 if (error) console.error('[Error] Failed to restart archiving after server rotation', {...});
 ```
+Correlating two signals (not restarting off `stopped` alone) is what makes recovery order-
+independent: whichever hook completes the pair triggers the restart. Both signals carry the short
+~30s TTL, so a rotation and its archive-stop must pair up within the window; a stale `stopped`
+redelivery or a later user-initiated stop that arrives after the TTL finds no matching rotation
+signal and does not restart.
+**Do NOT split the claim into a separate `get` then `set`** — under async shared storage two
+concurrent completions could both observe the pair and both call `startArchive`, producing two
+archives. The claim MUST be a single atomic operation (see storage contract §1).
 The `tryCatch` is mandatory: never reject inside a webhook handler.
 
 ## Adding the archiving calls (when the project lacks them)
@@ -301,23 +365,35 @@ webhook + rotation-recovery implementation.
 ## End-to-end flow (server rotation happy path)
 
 1. Rotation occurs → `/hooks/session` `sessionDestroyed` + `reason: serverRotation` →
-   flag `serverRotationPending = true`, archives left running.
-2. Vonage stops the archive → `/hooks/archive` `stopped` → remove id, call restart helper.
-3. Restart helper sees the flag, clears it, resolves the `sessionKey`, calls `startArchive`.
+   `markServerRotationSeen`, archives left running, then reconcile (pair incomplete → no-op).
+2. Vonage stops the archive → `/hooks/archive` `stopped` → remove id, `markArchiveStopped`,
+   then reconcile.
+3. Reconcile sees both signals, atomically claims (clears) the pair, resolves the `sessionKey`,
+   calls `startArchive`.
 4. New archive `started` webhook → id added back to storage. Recording continues.
 
+The two webhooks may arrive in the opposite order (archive `stopped` first): step 2 records its
+signal and reconcile no-ops; then step 1 records the rotation signal and its reconcile completes
+the pair and restarts. Recovery is order-independent.
+
 For a normal (non-rotation) `sessionDestroyed`, step 1 instead stops all archives and clears
-state, and the restart helper no-ops because the flag was never set.
+state and both signals, and reconcile never fires because the rotation signal was never set.
 
 ## Testing guidance
 
 Per AGENTS.md, favor a few high-value behavioral tests over input permutations:
-- storage: archiveIds set/get/dedupe, serverRotationPending set/get, unknown-session safety.
-- restart helper: no-op when flag unset; no-op when sessionKey missing; calls `startArchive`
-  when flagged; swallows + logs errors (no rejection).
-- webhook handlers: rotation path does NOT stop archives and sets the flag; non-rotation path
-  stops archives and clears state; archive `stopped` triggers a single restart.
-- stopArchive middleware: injects stored archiveId when client omits it or sends a stale one.
+- storage: archiveIds set/get/dedupe, rotation signals mark/clear, unknown-session safety.
+- reconcile helper: no-op when the signal pair is incomplete; no-op when sessionKey missing; calls
+  `startArchive` when the claim is won; swallows + logs errors (no rejection).
+- order-independence: restart happens whether `stopped` or the session `serverRotation` webhook
+  arrives first (drive both orders; assert exactly one `startArchive`).
+- atomic claim: two concurrent `claimServerRotationRestart` calls for the same session yield
+  exactly one `true` (→ a single `startArchive`); a claim after consumption returns `false`.
+- webhook handlers: rotation path does NOT stop archives and records its signal; non-rotation path
+  stops archives and clears state + signals.
+- stopArchive middleware: injects stored archiveId when client omits it or sends a stale one;
+  returns a bad-request error (never calls `next()`/the SDK) when storage is empty and the client
+  sent no id.
 - `joinSession` default: token `expireTime` is ~24h ahead in epoch seconds.
 
 Run backend tests with a single-run flag (no watch mode).
@@ -329,7 +405,7 @@ This feature was first implemented end to end in the **VERA web reference app**
 example to mirror when adding the feature to another project:
 
 - `backend/routes/video/video.ts` — webhook wiring + middleware
-- `backend/routes/video/helpers/restartArchivingAfterServerRotation.ts` — restart logic
+- `backend/routes/video/helpers/reconcileServerRotationRestart.ts` — order-independent restart logic
 - `backend/storage/sessionStorage.ts` + `inMemorySessionStorage` / `vcrSessionStorage`
 - `libs/api/src/handlers/startArchive.ts`, `stopArchive.ts`
 - `backend/routes/video/constants/joinSession.ts` — 24h token TTL
