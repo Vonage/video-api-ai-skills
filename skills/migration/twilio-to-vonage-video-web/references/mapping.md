@@ -26,7 +26,7 @@ Background for reading the tables below. Not matched against scanner hits.
 | Group room / Peer-to-peer room | `MediaMode.ROUTED` (default) / `MediaMode.RELAYED`, set at `createSession()` |
 | Access Token + `VideoGrant` (Account SID, API key SID, API secret) | Client token from `generateClientToken(sessionId, { role, data, expireTime })`, signed with the Application ID and private key. Max TTL 24 h. |
 | Participant, `identity`, `sid` | Connection, `connection.data` (string set in the token `data` option), `connectionId` |
-| LocalParticipant | `session.connection` plus the app's Publisher |
+| LocalParticipant | The app's Publisher (`OT.initPublisher`) for media: tracks, publish, unpublish, mute. `session.connection` only for `identity` / `sid`. |
 | LocalAudioTrack + LocalVideoTrack | One Publisher. Audio and video travel in one Stream. |
 | RemoteTrackPublication / RemoteTrack | Stream (`streamId`, `hasAudio`, `hasVideo`, `videoType`) and the Subscriber created from it |
 | Automatic subscription | Explicit `session.subscribe(stream, ...)` in the `streamCreated` handler |
@@ -42,7 +42,7 @@ Background for reading the tables below. Not matched against scanner hits.
 | `connect` | `connect(token, { name, audio, video })` | Server returns `{ applicationId, sessionId, token }`. Client: `OT.initSession(applicationId, sessionId)`, then `session.connect(token, cb)`, then `OT.initPublisher(...)` and `session.publish(publisher, cb)` | `recipe` | `connect-disconnect` |
 | `disconnect` | `room.disconnect()` | `session.disconnect()` | `recipe` | `connect-disconnect` |
 | `room-state` | `room.state` (`'connected'`, `'reconnecting'`, `'disconnected'`) | No state property. Track it from `sessionConnected`, `sessionReconnecting`, `sessionReconnected`, `sessionDisconnected` | `recipe` | `reconnection` |
-| `local-participant` | `room.localParticipant` | `session.connection` plus the app's Publisher | `recipe` | `publish-unpublish` |
+| `local-participant` | `room.localParticipant` | The app's Publisher for tracks and publishing; `session.connection` for `identity` / `sid` (`connection.data` / `connectionId`) | `recipe` | `publish-unpublish` |
 | `participant-sid` | `participant.sid` | `connection.connectionId` | `direct` | |
 | `participant-tracks` | `participant.tracks` / `audioTracks` / `videoTracks` | Remote: the app's map of streams per connection, built from `streamCreated` / `streamDestroyed` (`stream.connection`). Local: the app's Publisher. | `recipe` | `subscribe` |
 | `participant-state` | `participant.state` (`'connected'`, `'reconnecting'`, `'disconnected'`) | No state property. Remote: Subscriber `disconnected` / `connected`. Local: the session reconnection events. | `recipe` | `reconnection` |
@@ -52,19 +52,19 @@ Background for reading the tables below. Not matched against scanner hits.
 | `video-dimensions` | `track.dimensions` | `publisher.videoWidth()` / `videoHeight()` (same on Subscriber) | `direct` | |
 | `track-restart` | `localTrack.restart(constraints)` | `publisher.setVideoSource(deviceId)` / `publisher.setAudioSource(deviceId)` | `recipe` | `device-switching` |
 | `local-tracks` | `createLocalTracks` / `createLocalAudioTrack` / `createLocalVideoTrack` used to join | `OT.initPublisher(target, { audioSource, videoSource, resolution, frameRate })` | `recipe` | `publish-unpublish` |
-| `preview-tracks` | `createLocalTracks` used only for a pre-join device preview | `navigator.mediaDevices.getUserMedia()` or `OT.getUserMedia()`. No session is needed. | `direct` | |
+| `preview-tracks` | `createLocalTracks` used only for a pre-join device preview | `OT.initPublisher(target, { audioSource, videoSource })` without publishing, then `session.publish(publisher)` after connect, so the camera opens once. For a throwaway preview (for example a device picker), `OT.getUserMedia()` and stop its tracks when done. No session is needed. | `recipe` | `publish-unpublish` |
 | `device-options` | Option `audio: { deviceId }` / `video: { deviceId }` | `audioSource: deviceId` / `videoSource: deviceId` (use `false` to disable a source) | `recipe` | `device-switching` |
-| `capture-options` | Option `video: { width, height, frameRate }` | `resolution: '1280x720'` (one of `1920x1080`, `1280x960`, `1280x720`, `640x480`, `640x360`, `320x240`, `320x180`) and `frameRate` (one of `30`, `15`, `7`, `1`). Pick the nearest allowed value and note it in the plan. | `direct` | |
+| `capture-options` | Option `video: { width, height, frameRate }` | `resolution: '1280x720'` (one of `1920x1080`, `1280x720`, `640x480`, `320x240`) and `frameRate` (one of `30`, `15`, `7`, `1`). Pick the nearest listed value and note it in the plan. If the client cannot capture it, the SDK uses the next largest supported setting. Both are ignored when `videoSource` is a `MediaStreamTrack`. | `direct` | |
 | `track-from-media` | `new LocalVideoTrack(mediaStreamTrack)` | `videoSource: mediaStreamTrack` | `direct` | |
 | `screen-share` | Screen share via `getDisplayMedia` + `LocalVideoTrack` | `OT.initPublisher(target, { videoSource: 'screen' })` as a second publisher | `recipe` | `screen-share` |
 | `publish-track` | `localParticipant.publishTrack(t)` / `unpublishTrack(t)` | `session.publish(publisher)` / `session.unpublish(publisher)`. To stop only the camera, use `publisher.publishVideo(false)` | `recipe` | `publish-unpublish` |
 | `track-enable` | `localTrack.enable()` / `disable()` | `publisher.publishAudio(bool)` / `publisher.publishVideo(bool)` | `recipe` | `mute-unmute` |
-| `track-stop` | `localTrack.stop()` | `publisher.destroy()` (or `session.unpublish(publisher)`, which destroys it by default) | `direct` | |
+| `track-stop` | `localTrack.stop()` | Stopping one track while staying in the call: `publisher.publishVideo(false)` / `publisher.publishAudio(false)`. The docs do not say this releases the camera. Stopping all local media: `publisher.destroy()` (or `session.unpublish(publisher)`, which destroys it by default). | `recipe` | `mute-unmute` |
 | `media-stream-track` | Local `track.mediaStreamTrack` | `publisher.getAudioSource()` (audio `MediaStreamTrack`) / `publisher.getVideoSource().track` | `direct` | |
 | `participants` | `room.participants` | Maintain a map from `connectionCreated` / `connectionDestroyed` | `recipe` | `event-handling` |
 | `remote-enabled` | Remote `track.isEnabled` | `stream.hasAudio` / `stream.hasVideo` | `direct` | |
-| `attach` | `track.attach(el)` / `track.detach()` | `session.subscribe(stream, target, props)` / `session.unsubscribe(subscriber)`. See the rendering pattern below. | `recipe` | `subscribe` |
-| `identity` | `participant.identity` | `connection.data` (set via token `data`) or `stream.name` (set via publisher `name`) | `direct` | |
+| `attach` | `track.attach(el)` / `track.detach()` | Remote: `session.subscribe(stream, target, props)`. Local: the Publisher's element (`OT.initPublisher(target)` or its `videoElementCreated`). `detach()` only removes the element, so move or remove the element instead; call `session.unsubscribe(subscriber)` only where the app stops receiving the stream. See the rendering pattern below. | `recipe` | `subscribe` |
+| `identity` | `participant.identity` | `connection.data`, set by the server in the token `data` option. `stream.name` (publisher `name` option) is set by the client, so use it only as a display label, never for permissions. | `direct` | |
 | `room-name` | `room.name` / `room.sid` | The app's room name / `session.sessionId` | `direct` | |
 | `token` | Server: `"twilio"` package, `AccessToken` + `VideoGrant` + `toJwt()`, `TWILIO_*` env vars. Client: the request to the token route. | `generateClientToken()` from `@vonage/video`, starting from `assets/token-endpoint.js`; `VONAGE_APPLICATION_ID`, `VONAGE_PRIVATE_KEY`. The client reads `{ applicationId, sessionId, token }`. | `recipe` | `connect-disconnect` |
 
@@ -74,7 +74,7 @@ Background for reading the tables below. Not matched against scanner hits.
 |---|---|---|---|---|
 | `participant-connected` | `room.on('participantConnected')` | `session.on('connectionCreated')`. It also fires for existing connections and for your own connection on connect, so skip `event.connection.connectionId === session.connection.connectionId`. | `recipe` | `event-handling` |
 | `participant-disconnected` | `room.on('participantDisconnected')` | `session.on('connectionDestroyed')` | `recipe` | `event-handling` |
-| `track-subscribed` | `trackPublished` / `trackSubscribed` / publication `subscribed` / `trackSubscriptionFailed`; option `automaticSubscription` | `session.on('streamCreated')`, then `session.subscribe(event.stream, ...)`; failures arrive in the `subscribe` callback. Vonage never subscribes automatically. | `recipe` | `subscribe` |
+| `track-subscribed` | `trackPublished` / `trackSubscribed` / publication `subscribed` / `trackSubscriptionFailed`; option `automaticSubscription` | `session.on('streamCreated')`, then `session.subscribe(event.stream, ...)`; failures arrive in the `subscribe` callback. Vonage never subscribes automatically. `streamCreated` fires once per stream (audio and video together), not once per track, so handlers that branch on `track.kind` must be restructured. | `recipe` | `subscribe` |
 | `track-unsubscribed` | `trackUnpublished` / `trackUnsubscribed` / publication `unsubscribed` | `session.on('streamDestroyed')` | `recipe` | `subscribe` |
 | `track-enabled-event` | Remote `trackEnabled` / `trackDisabled` | `session.on('streamPropertyChanged')` with `changedProperty` `hasAudio` or `hasVideo` | `recipe` | `mute-unmute` |
 | `track-started` | `trackStarted` / track `started` | Publisher or Subscriber `videoElementCreated` (or `mediaStreamAvailable`) | `recipe` | `subscribe` |
@@ -103,7 +103,7 @@ Features whose Vonage counterpart works differently enough that the user decides
 | `participant-reconnecting` | Participant-level reconnection | `participantReconnecting`, `localParticipant.on('reconnecting')` | Subscriber `disconnected` / `connected`; session `sessionReconnecting` covers the local client only | `recipe` | `reconnection` |
 | `error-codes` | Twilio error codes | `TwilioError`, numeric `5xxxx` codes | Vonage errors have different names and codes. Rewrite error handling against the Vonage reference. | `recipe` | `event-handling` |
 | `dominant-speaker` | Dominant Speaker | `dominantSpeaker*` | Subscriber `audioLevelUpdated`. The app computes the active speaker. | `decide` | |
-| `network-quality` | Network Quality API | `networkQuality*` | Subscriber `qualityScoreChanged`, `networkConditionChanged`, `getStats()`, and a pre-call network test | `decide` | |
+| `network-quality` | Network Quality API | `networkQuality*` | Local: Publisher `networkConditionChanged`. Remote: Subscriber `qualityScoreChanged`, `networkConditionChanged`. Also `getStats()` and a pre-call network test. | `decide` | |
 | `bandwidth-profile` | Bandwidth Profile, track priority, switch-off, render hints | `bandwidthProfile`, `setPriority`, `switchOff`, `renderHint`, `contentPreferencesMode`, `clientTrackSwitchOffControl` | Subscriber `subscribeToVideo(false)`, `setPreferredResolution`, `setPreferredFrameRate`, `restrictFrameRate`; publisher `scalableVideo`, `setMaxVideoBitrate`, `setVideoBitratePreset` | `decide` | |
 | `codec-preferences` | Codec preferences and simulcast settings | `preferredVideoCodecs`, `preferredAudioCodecs` | Publisher `preferredVideoCodecs` (`vp8`, `vp9`, `h264`) and `scalableVideo`. There is no audio codec preference. | `decide` | |
 | `video-processors` | Video processors | `addProcessor`, `VideoProcessor` | Publisher `applyVideoFilter` (blur or background replacement) or `setVideoMediaProcessorConnector` | `decide` | |
