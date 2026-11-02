@@ -34,7 +34,7 @@ One row per hit. Consecutive lines in the same file with the same ID can share a
 
 | # | file:line | Twilio usage | ID | Status | Recipe | Change | Risk |
 |---|---|---|---|---|---|---|---|
-| 1 | src/joinroom.js:235 | `Video.connect(token, …)` | connect | recipe | connect | `OT.initSession` + `session.connect`, wrapped in a Promise | low |
+| 1 | src/joinroom.js:235 | `Video.connect(token, …)` | connect | recipe | connect-disconnect | `OT.initSession` + `session.connect`, wrapped in a Promise | low |
 | 2 | src/room.js:120 | `room.on('dominantSpeakerChanged')` | dominant-speaker | decide | — | See D1 | medium |
 
 Risk is `low` (direct swap), `medium` (behavior or UI changes), or `high` (feature lost or reworked). Explain every `high` under Risks.
