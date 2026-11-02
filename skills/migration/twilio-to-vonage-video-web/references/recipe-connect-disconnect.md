@@ -207,9 +207,7 @@ async function joinRoom({ applicationId, sessionId, token, identity }, connectOp
   // Add session handlers before connect(). The events for participants and streams already
   // in the room fire right after connecting. Handlers: recipe-subscribe.md, recipe-event-handling.md.
 
-  await new Promise((resolve, reject) => {
-    session.connect(token, error => (error ? reject(error) : resolve()));
-  });
+  await session.connect.promise(token);
   window.room = session;
 
   // Publish local media here: recipe-publish-unpublish.md.
@@ -277,6 +275,7 @@ Where code reads `room.state` outside these handlers, keep the last value passed
 - **Disconnect cleans up for you.** On `sessionDisconnected`, the SDK destroys your Publishers, which stops the camera and microphone, and destroys every Subscriber, removing its video element. Twilio leaves local tracks running, which is why the quickstart calls `localVideoTrack.stop()`. To keep the Publisher (for example a self-view after leaving), call `event.preventDefault()` in the Publisher's `streamDestroyed` handler. To clean up Subscribers yourself, call `event.preventDefault()` in the `sessionDisconnected` handler.
 - **Why the call ended.** Twilio passes a `TwilioError` (`undefined` when the user left). Vonage passes `event.reason`: `clientDisconnected` (this client called `disconnect()`), `forceDisconnected` (a moderator removed it), `networkDisconnected` (reconnection failed), `mediaIdle` (no publishing or subscribing for 4 hours after connecting), `serverRotation` (moved by Vonage server rotation; `OT.initSession(applicationId, sessionId, { sessionMigration: true })` keeps the client connected instead).
 - **Reconnection.** Same three states. Twilio `reconnecting` carries an error that tells signaling (`53001`) from media (`53405`) reconnection; Vonage `sessionReconnecting` carries no detail and covers this client's connection only. Publishers and Subscribers reconnect by themselves after `sessionReconnected`. Signals sent while reconnecting are delivered after it, unless sent with `retryAfterReconnect: false`. A remote participant's media interruption is a Subscriber event (`recipe-reconnection.md`).
+- **Promises.** `session.connect.promise(token)` resolves when connected and rejects with the connect error, so a Twilio `await connect(...)` stays an `await`. Lifecycle changes (reconnecting, disconnected) stay event listeners.
 - **Timing.** `sessionDisconnected` is dispatched asynchronously, after `disconnect()` returns. `session.disconnect()` also returns a Promise that resolves when the event fires.
 
 ## Pitfalls

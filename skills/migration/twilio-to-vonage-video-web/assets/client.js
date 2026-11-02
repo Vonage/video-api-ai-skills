@@ -8,16 +8,17 @@ async function joinRoom(roomName) {
   const { applicationId, sessionId, token, identity } = await res.json();
 
   const session = OT.initSession(applicationId, sessionId);
+  // subscribe and initPublisher stay synchronous so listeners attach before videoElementCreated fires.
   session.on('streamCreated', ({ stream }) => {
     const subscriber = session.subscribe(stream, undefined, { insertDefaultUI: false });
     subscriber.on('videoElementCreated', ({ element }) => document.getElementById('remote').appendChild(element));
   });
-  await new Promise((resolve, reject) => session.connect(token, err => (err ? reject(err) : resolve())));
+  await session.connect.promise(token);
 
   const publisher = OT.initPublisher(undefined, { insertDefaultUI: false, name: identity });
   publisher.on('videoElementCreated', ({ element }) => document.getElementById('local').appendChild(element));
   try {
-    await new Promise((resolve, reject) => session.publish(publisher, err => (err ? reject(err) : resolve())));
+    await session.publish.promise(publisher);
   } catch (err) {
     publisher.destroy(); // release camera/mic before surfacing the error
     session.disconnect();

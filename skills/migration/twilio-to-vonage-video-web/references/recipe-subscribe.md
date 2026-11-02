@@ -152,6 +152,8 @@ Subscribe in the session handlers, registered right after `OT.initSession()` and
 ```js
 session.on('streamCreated', ({ stream }) => {
   const participant = participantFor(stream.connection);
+  // Keep subscribe synchronous: its promise form resolves only once subscribing completes,
+  // which can be after videoElementCreated has fired.
   const subscriber = session.subscribe(stream, undefined, { insertDefaultUI: false }, error => {
     if (error) {
       console.warn(`Could not subscribe to ${participant.identity}:`, error.message);

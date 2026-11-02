@@ -118,6 +118,8 @@ async function joinRoom({ applicationId, sessionId, token, identity }, publisher
   setupParticipantContainer(localParticipant);
   $participants.prepend($(`div#${localParticipant.sid}`, $participants));
 
+  // Keep initPublisher synchronous: its promise form resolves only once the camera is open,
+  // which can be after videoElementCreated has fired.
   const publisher = OT.initPublisher(undefined, {
     ...publisherOptions,
     insertDefaultUI: false,
@@ -131,9 +133,7 @@ async function joinRoom({ applicationId, sessionId, token, identity }, publisher
   });
 
   try {
-    await new Promise((resolve, reject) => {
-      session.publish(publisher, error => (error ? reject(error) : resolve()));
-    });
+    await session.publish.promise(publisher);
   } catch (error) {
     // Release the camera and microphone and leave, so the user is never half-joined.
     // The sessionDisconnected handler isn't registered yet, so clear the UI here.
@@ -165,8 +165,8 @@ Stopping and restarting publishing in general:
 | `publishTrack(newVideoTrack)` after that | `publisher.publishVideo(true)` |
 | `unpublishTracks(allTracks)` | `session.unpublish(publisher)`. This destroys the Publisher unless its `streamDestroyed` handler calls `event.preventDefault()`. |
 | `publishTrack(track)` for a second video source (screen share) | A second Publisher: `recipe-screen-share.md` |
-| `localParticipant.on('trackPublished')` | The `session.publish` callback, or `publisher.on('streamCreated')` |
-| `localParticipant.on('trackPublicationFailed')` | The error passed to the `session.publish` callback |
+| `localParticipant.on('trackPublished')` | `await session.publish.promise(publisher)`, or `publisher.on('streamCreated')` |
+| `localParticipant.on('trackPublicationFailed')` | The rejection of `session.publish.promise(publisher)` |
 
 Pre-join device preview, `selectmedia.js`. No session is needed; the preview tracks become native `MediaStreamTrack`s:
 
