@@ -1,0 +1,102 @@
+# Twilio Video → Vonage Video mapping
+
+Used to classify every scanner hit (Analyze) and to port it (Apply). Verified against the versions listed in `SKILL.md`. When adding a row, verify it against both SDK references.
+
+Every row has:
+
+- **ID**: a short name. The plan, the report, recipes, `MIGRATION-GAP(<id>)` comments and the evals all refer to the row by it. Never rename or reuse an ID.
+- **Status**: what to do with a call site that matches the row.
+
+| Status | Meaning | In the plan |
+|---|---|---|
+| `direct` | Straight swap to the Vonage call in the row | A row under Changes |
+| `recipe` | Vonage has an equivalent, but the code shape or behavior differs | A row under Changes, ported with `recipe-<name>.md` |
+| `decide` | Vonage has a nearby concept with different semantics | A row under Open decisions. Not ported unless the user picks the Vonage option |
+| `none` | No Vonage equivalent | A row under Not ported. Remove the call and leave a `MIGRATION-GAP(<id>)` comment |
+
+A Twilio API that matches no row is unmapped (see Rules in `SKILL.md`).
+
+## Concepts
+
+Background for reading the tables below. Not matched against scanner hits.
+
+| Twilio Video | Vonage Video |
+|---|---|
+| Room, identified by a unique name and created on first connect | Session, identified by `sessionId` and created server-side with `createSession()`. The app must store the mapping from room name to `sessionId`. |
+| Group room / Peer-to-peer room | `MediaMode.ROUTED` (default) / `MediaMode.RELAYED`, set at `createSession()` |
+| Access Token + `VideoGrant` (Account SID, API key SID, API secret) | Client token from `generateClientToken(sessionId, { role, data, expireTime })`, signed with the Application ID and private key. Max TTL 24 h. |
+| Participant, `identity`, `sid` | Connection, `connection.data` (string set in the token `data` option), `connectionId` |
+| LocalParticipant | `session.connection` plus the app's Publisher |
+| LocalAudioTrack + LocalVideoTrack | One Publisher. Audio and video travel in one Stream. |
+| RemoteTrackPublication / RemoteTrack | Stream (`streamId`, `hasAudio`, `hasVideo`, `videoType`) and the Subscriber created from it |
+| Automatic subscription | Explicit `session.subscribe(stream, ...)` in the `streamCreated` handler |
+| `track.attach(el)` rendering | The SDK inserts a UI element into a target element, or with `insertDefaultUI: false` the app places the element from the `videoElementCreated` event |
+
+## API
+
+| ID | Twilio (`twilio-video`) | Vonage (`@vonage/client-sdk-video`, global `OT`) | Status | Recipe |
+|---|---|---|---|---|
+| `import` | `require('twilio-video')` / `Twilio.Video` (CDN) | `require('@vonage/client-sdk-video')` / global `OT` from `https://video.standard.vonage.com/v2/js/opentok.min.js` | `direct` | |
+| `is-supported` | `isSupported` | `OT.checkSystemRequirements() === 1` | `direct` | |
+| `logger` | `Logger.getLogger('twilio-video').setLevel('debug')` | `OT.setLogLevel(OT.DEBUG)` | `direct` | |
+| `connect` | `connect(token, { name, audio, video })` | Server returns `{ applicationId, sessionId, token }`. Client: `OT.initSession(applicationId, sessionId)`, then `session.connect(token, cb)`, then `OT.initPublisher(...)` and `session.publish(publisher, cb)` | `recipe` | `connect-disconnect` |
+| `disconnect` | `room.disconnect()` | `session.disconnect()` | `recipe` | `connect-disconnect` |
+| `local-tracks` | `createLocalTracks` / `createLocalAudioTrack` / `createLocalVideoTrack` used to join | `OT.initPublisher(target, { audioSource, videoSource, resolution, frameRate })` | `recipe` | `publish-unpublish` |
+| `preview-tracks` | `createLocalTracks` used only for a pre-join device preview | `navigator.mediaDevices.getUserMedia()` or `OT.getUserMedia()`. No session is needed. | `direct` | |
+| `device-options` | Option `audio: { deviceId }` / `video: { deviceId }` | `audioSource: deviceId` / `videoSource: deviceId` (use `false` to disable a source) | `recipe` | `device-switching` |
+| `capture-options` | Option `video: { width, height, frameRate }` | `resolution: '1280x720'` (one of `1920x1080`, `1280x960`, `1280x720`, `640x480`, `640x360`, `320x240`, `320x180`) and `frameRate` (one of `30`, `15`, `7`, `1`). Pick the nearest allowed value and note it in the plan. | `direct` | |
+| `track-from-media` | `new LocalVideoTrack(mediaStreamTrack)` | `videoSource: mediaStreamTrack` | `direct` | |
+| `screen-share` | Screen share via `getDisplayMedia` + `LocalVideoTrack` | `OT.initPublisher(target, { videoSource: 'screen' })` as a second publisher | `recipe` | `screen-share` |
+| `publish-track` | `localParticipant.publishTrack(t)` / `unpublishTrack(t)` | `session.publish(publisher)` / `session.unpublish(publisher)`. To stop only the camera, use `publisher.publishVideo(false)` | `recipe` | `publish-unpublish` |
+| `track-enable` | `localTrack.enable()` / `disable()` | `publisher.publishAudio(bool)` / `publisher.publishVideo(bool)` | `recipe` | `mute-unmute` |
+| `track-stop` | `localTrack.stop()` | `publisher.destroy()` (or `session.unpublish(publisher)`, which destroys it by default) | `direct` | |
+| `media-stream-track` | Local `track.mediaStreamTrack` | `publisher.getAudioSource()` (audio `MediaStreamTrack`) / `publisher.getVideoSource().track` | `direct` | |
+| `participants` | `room.participants` | Maintain a map from `connectionCreated` / `connectionDestroyed` | `recipe` | `event-handling` |
+| `remote-enabled` | Remote `track.isEnabled` | `stream.hasAudio` / `stream.hasVideo` | `direct` | |
+| `attach` | `track.attach(el)` / `track.detach()` | `session.subscribe(stream, target, props)` / `session.unsubscribe(subscriber)`. See the rendering pattern below. | `recipe` | `subscribe` |
+| `identity` | `participant.identity` | `connection.data` (set via token `data`) or `stream.name` (set via publisher `name`) | `direct` | |
+| `room-name` | `room.name` / `room.sid` | The app's room name / `session.sessionId` | `direct` | |
+| `token` | `AccessToken` + `VideoGrant` + `toJwt()` on the server | `generateClientToken()` from `@vonage/video`, starting from `assets/token-endpoint.js` | `recipe` | `connect-disconnect` |
+
+## Events
+
+| ID | Twilio | Vonage | Status | Recipe |
+|---|---|---|---|---|
+| `participant-connected` | `room.on('participantConnected')` | `session.on('connectionCreated')`. It also fires for existing connections and for your own connection on connect, so skip `event.connection.connectionId === session.connection.connectionId`. | `recipe` | `event-handling` |
+| `participant-disconnected` | `room.on('participantDisconnected')` | `session.on('connectionDestroyed')` | `recipe` | `event-handling` |
+| `track-subscribed` | `trackPublished` / `trackSubscribed` / publication `subscribed` | `session.on('streamCreated')`, then `session.subscribe(event.stream, ...)` | `recipe` | `subscribe` |
+| `track-unsubscribed` | `trackUnpublished` / `trackUnsubscribed` / publication `unsubscribed` | `session.on('streamDestroyed')` | `recipe` | `subscribe` |
+| `track-enabled-event` | Remote `trackEnabled` / `trackDisabled` | `session.on('streamPropertyChanged')` with `changedProperty` `hasAudio` or `hasVideo` | `recipe` | `mute-unmute` |
+| `track-started` | `trackStarted` / track `started` | Publisher or Subscriber `videoElementCreated` (or `mediaStreamAvailable`) | `recipe` | `subscribe` |
+| `track-dimensions` | `trackDimensionsChanged` | Publisher or Subscriber `videoDimensionsChanged` | `direct` | |
+| `room-reconnecting` | `room.on('reconnecting')` / `room.on('reconnected')` | `session.on('sessionReconnecting')` / `session.on('sessionReconnected')` | `recipe` | `reconnection` |
+| `room-disconnected` | `room.on('disconnected', (room, error))` | `session.on('sessionDisconnected', e)`. Treat `e.reason === 'clientDisconnected'` as a normal leave. Other reasons are `networkDisconnected`, `forceDisconnected`, `mediaIdle`, `serverRotation`. | `recipe` | `connect-disconnect` |
+
+Rendering pattern for apps that own their `<video>` elements (the usual Twilio `attach` style):
+
+```js
+const subscriber = session.subscribe(event.stream, undefined, { insertDefaultUI: false });
+subscriber.on('videoElementCreated', ({ element }) => container.appendChild(element));
+```
+
+With `insertDefaultUI: false`, do not pass a target element. To show the same video in a second element (for example a main stage), set `secondVideo.srcObject = element.srcObject` and keep the second element `muted`.
+
+## Twilio-only features
+
+Features whose Vonage counterpart works differently enough that the user decides, or that have no counterpart. For `decide` rows the plan offers two options: port to the Vonage concept in the row, or don't port (the default).
+
+| ID | Twilio feature | Scanner trigger | Vonage | Status | Recipe |
+|---|---|---|---|---|---|
+| `data-track` | DataTrack | `LocalDataTrack`, `dataTrack.send`, `on('message')` | `session.signal()` and the `signal` event. Messages go through the server, are size-limited, and are not a media track. | `recipe` | `data-messages` |
+| `participant-reconnecting` | Participant-level reconnection | `participantReconnecting`, `localParticipant.on('reconnecting')` | Subscriber `disconnected` / `connected`; session `sessionReconnecting` covers the local client only | `recipe` | `reconnection` |
+| `error-codes` | Twilio error codes | `TwilioError`, numeric `5xxxx` codes | Vonage errors have different names and codes. Rewrite error handling against the Vonage reference. | `recipe` | `event-handling` |
+| `dominant-speaker` | Dominant Speaker | `dominantSpeaker*` | Subscriber `audioLevelUpdated`. The app computes the active speaker. | `decide` | |
+| `network-quality` | Network Quality API | `networkQuality*` | Subscriber `qualityScoreChanged`, `networkConditionChanged`, `getStats()`, and a pre-call network test | `decide` | |
+| `bandwidth-profile` | Bandwidth Profile, track priority, switch-off, render hints | `bandwidthProfile`, `setPriority`, `switchOff`, `renderHint`, `contentPreferencesMode`, `clientTrackSwitchOffControl` | Subscriber `subscribeToVideo(false)`, `setPreferredResolution`, `setPreferredFrameRate`, `restrictFrameRate`; publisher `scalableVideo`, `setMaxVideoBitrate`, `setVideoBitratePreset` | `decide` | |
+| `codec-preferences` | Codec preferences and simulcast settings | `preferredVideoCodecs`, `preferredAudioCodecs` | Publisher `preferredVideoCodecs` (`vp8`, `vp9`, `h264`) and `scalableVideo`. There is no audio codec preference. | `decide` | |
+| `video-processors` | Video processors | `addProcessor`, `VideoProcessor` | Publisher `applyVideoFilter` (blur or background replacement) or `setVideoMediaProcessorConnector` | `decide` | |
+| `stats` | Stats | `getStats(` | `publisher.getStats()`, `getRtcStatsReport()`, `subscriber.getStats()`. The shape is different. | `decide` | |
+| `rest-api` | Twilio REST: Rooms, Recordings, Recording Rules, Compositions, status callbacks | `.video.v1.*`, `recordingRules`, `compositions`, `statusCallback` | Archiving, Experience Composer, Live Streaming, and application callbacks (server-side work) | `decide` | |
+| `bitrate-caps` | Bitrate caps in connect options | `maxAudioBitrate`, `maxVideoBitrate` | Publisher `audioBitrate`, `setMaxVideoBitrate` | `decide` | |
+| `noise-cancellation` | Noise cancellation | `noiseCancellation*` | Publisher `audioFilter: { type: 'advancedNoiseSuppression' }` | `decide` | |
+| `sdk-internals` | Twilio SDK internals | `._signaling` | None. Remove the test-only code. | `none` | |
