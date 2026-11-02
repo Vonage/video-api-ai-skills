@@ -1,0 +1,25 @@
+skills/migration/twilio-to-vonage-video-web/scripts/detect.mjs
+  s_f27d3f8fcf43f4::t_d6b5d79df8d771 23,63
+  s_f27d3f8fcf43f4::t_feebafa46ce9f9 22,33,47,62,75,88-92,94
+  s_f27d3f8fcf43f4::t_1ccdd5aaf5dd4b 41-42,52,59-61,76-77,93,96
+  s_f27d3f8fcf43f4::t_85b09e77ebe9a7 4-5,7-8,11-12,14,16,19-21,25-32,34-40,43-46,48-51,53-58,64-74,78-87,95,97-101,104-122,130-131,166,174-178,180,184,187,190-195,201-202,209-217
+skills/migration/twilio-to-vonage-video-web/SKILL.md
+  s_f27d3f8fcf43f4::t_d3296e6ed72380 135
+  s_f27d3f8fcf43f4::t_c7fee7fec9e0f3 71,81-82,86-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "17a8987d1069a3e31db373e3932025e2264ba455",
+  "prompts": {},
+  "sessions": {
+    "s_f27d3f8fcf43f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3debcc22-0350-40d7-ab54-375ad40dd044",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
