@@ -121,7 +121,7 @@ Before changing anything, check the plan, even if you wrote it moments ago:
    - Only `head` differs (for example, the user committed the plan file): the Twilio code is unchanged. Continue, and note the new HEAD in the report.
    - Both match: continue.
 
-Port in the plan's Order of changes, which follows the steps below. For each Files to change row with a recipe, read `references/recipe-<name>.md` first. If that file does not exist yet, port from the `mapping.md` row and the Vonage reference, and say so in the report.
+Port in the plan's Order of changes, which follows the steps below. For each Files to change row with a recipe, read `references/recipe-<name>.md` first and apply the recipes it lists under Depends on before it. `connect-disconnect` comes first, then `publish-unpublish` and `subscribe`; with those three applied, the app makes a two-browser call, so check that before porting the rest. If a recipe file does not exist yet, port from the `mapping.md` row and the Vonage reference, and say so in the report.
 
 1. Dependencies: remove `twilio-video` (and `twilio` if it only issues Video tokens), and add the Vonage packages at the exact versions in the plan. CDN apps: replace the Twilio `<script>` with `https://video.standard.vonage.com/v2/js/opentok.min.js` and use the global `OT`.
 2. Token endpoint (`token`): replace `AccessToken`/`VideoGrant` with `assets/token-endpoint.js`. The client sends the room name and reads `{ applicationId, sessionId, token, identity }`.
@@ -148,7 +148,7 @@ Pitfalls:
 Verify first:
 
 1. Install with the project's package manager and run its build, tests, and lint. Fix errors before continuing.
-2. Re-run the scanner. `importing` must be empty and no `import` hit may remain. A `token` hit on the `"twilio"` package is allowed only if the plan keeps it for non-Video use. Every other remaining hit must be branding, docs, an out-of-scope item from the plan, or Vonage code that kept a Twilio-style name (`localParticipant`, `isSupported`, `session.connect(token, ...)`). The scanner skips comment lines, so `MIGRATION-GAP` comments do not show up.
+2. Re-run the scanner. `importing` must be empty and no `import` hit may remain. A `token` hit on the `"twilio"` package is allowed only if the plan keeps it for non-Video use. Every other remaining hit must be branding, docs, an out-of-scope item from the plan, or Vonage code that kept a Twilio-style name (`localParticipant`, `isSupported`, `session.connect(token, ...)`, the `'/token` route and the request to it, `participant.sid` / `participant.identity` on the app's own participant records, Vonage options named like Twilio ones such as `preferredVideoCodecs`), or `.stop()` on a native `MediaStreamTrack` (n/a). The scanner skips comment lines, so `MIGRATION-GAP` comments do not show up.
 3. If the user has set Vonage credentials, open two tabs in the same room and confirm both see and hear each other. Otherwise report the live call as unverified.
 
 Then fill in `references/report-template.md`, save it next to the plan (default `MIGRATION-REPORT.md`), and present it with the onboarding checklist.
