@@ -9,10 +9,10 @@ Every row has:
 
 | Status | Meaning | In the plan |
 |---|---|---|
-| `direct` | Straight swap to the Vonage call in the row | A row under Changes |
-| `recipe` | Vonage has an equivalent, but the code shape or behavior differs | A row under Changes, ported with `recipe-<name>.md` |
-| `decide` | Vonage has a nearby concept with different semantics | A row under Open decisions. Not ported unless the user picks the Vonage option |
-| `none` | No Vonage equivalent | A row under Not ported. Remove the call and leave a `MIGRATION-GAP(<id>)` comment |
+| `direct` | Straight swap to the Vonage call in the row | A row under Files to change |
+| `recipe` | Vonage has an equivalent, but the code shape or behavior differs | A row under Files to change, ported with `recipe-<name>.md` |
+| `decide` | Vonage has a nearby concept with different semantics | A row under Files to change and an entry under Open decisions. Not ported unless the user picks the Vonage option |
+| `none` | No Vonage equivalent | A row under Files to change: remove the call and leave a `MIGRATION-GAP(<id>)` comment |
 
 A Twilio API that matches no row is unmapped (see Rules in `SKILL.md`).
 

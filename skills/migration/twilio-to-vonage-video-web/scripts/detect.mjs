@@ -6,7 +6,10 @@
 // Inside a git repo it lists files with `git ls-files`, so .gitignore is respected; otherwise it walks the tree.
 // Scans source, HTML and JSON files only. Skips hidden files and folders (including .env), lockfiles, minified
 // files, build output, and comment lines. Exits nonzero on any error, so an incomplete inventory is never printed.
+// `fingerprint` hashes the path and content of every file with a hit. The plan records it, and Apply compares it
+// with a fresh scan to tell whether the plan is stale.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -167,10 +170,12 @@ export function scan(root) {
   const files = listFiles(root).map(p => p.split(sep).join('/')).sort();
   const hits = [];
   const importing = [];
+  const fingerprint = createHash('sha256');
   for (const file of files) {
     const buf = readFileSync(join(root, file));
     if (buf.subarray(0, 8000).includes(0)) continue; // binary
     let imports = false;
+    const before = hits.length;
     buf.toString('utf8').split(/\r?\n/).forEach((text, i) => {
       if (COMMENT.test(text)) return;
       const ids = [...new Set(RULES.filter(([, re]) => re.test(text)).flatMap(([ruleIds]) => ruleIds))];
@@ -180,15 +185,16 @@ export function scan(root) {
       hits.push({ file, line: i + 1, ids, code: code.length > MAX_CODE ? `${code.slice(0, MAX_CODE)}…` : code });
     });
     if (imports) importing.push(file);
+    if (hits.length > before) fingerprint.update(`${file}\0${createHash('sha256').update(buf).digest('hex')}\n`);
   }
-  return { files, importing, hits };
+  return { files, importing, hits, fingerprint: `sha256:${fingerprint.digest('hex').slice(0, 16)}` };
 }
 
 function main() {
   const root = resolve(process.argv[2] || '.');
   if (!statSync(root).isDirectory()) throw new Error(`target is not a directory: ${root}`);
   const mapping = readMapping();
-  const { files, importing, hits } = scan(root);
+  const { files, importing, hits, fingerprint } = scan(root);
   const ids = {};
   for (const h of hits) for (const id of h.ids) (ids[id] ||= { ...mapping[id], hits: 0 }).hits++;
   const byStatus = {};
@@ -197,6 +203,7 @@ function main() {
     scanner: `detect.mjs ${VERSION}`,
     target: root,
     head: git(root, ['rev-parse', 'HEAD'])?.trim() || null,
+    fingerprint,
     filesScanned: files.length,
     byStatus,
     ids,

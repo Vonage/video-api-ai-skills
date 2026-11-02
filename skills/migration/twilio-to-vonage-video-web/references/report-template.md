@@ -1,22 +1,23 @@
 # Migration report template
 
-Fill this in during the Report phase, after Apply and verification. Every row of the plan's Changes and Open decisions tables appears here with its result.
+Fill this in during the Report phase, after Apply and verification. Every row of the plan's Files to change table and every Open decision appears here with its result.
 
 ```markdown
 # Twilio Video → Vonage Video migration report
 
 Plan: <path to MIGRATION-PLAN.md>, approved on <date>
+Plan check before Apply: <fingerprint matched | only HEAD changed, now <sha> | plan updated and re-approved on <date>>
 Installed: <package@exact-version, ...>
 
 ## Changes made
-| Plan # | file | ID | Result | Notes |
+| Plan row # | file | ID | Result | Notes |
 |---|---|---|---|---|
 | 1 | src/joinroom.js | connect | done | |
 
 Result is one of `done`, `done differently` (explain in Notes and under Deviations), or `skipped` (explain why).
 
 ## Decisions applied
-| Plan # | ID | Answer | Where |
+| Decision | ID | Answer | Where |
 |---|---|---|---|
 | D1 | dominant-speaker | don't port | `MIGRATION-GAP(dominant-speaker)` in src/room.js |
 
