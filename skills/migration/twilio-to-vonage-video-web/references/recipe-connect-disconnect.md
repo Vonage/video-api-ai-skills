@@ -301,4 +301,4 @@ Where code reads `room.state` outside these handlers, keep the last value passed
 4. Click Leave. The room selection modal reappears without an error, `window.room` is `null`, and the camera light turns off.
 5. Join again in the same tab. It connects (a fresh Session each time).
 6. In DevTools, set Network to Offline for a few seconds, then Online. The UI shows reconnecting, then connected. Then stay offline until reconnection fails: the call ends and the modal shows the `networkDisconnected` message.
-7. Re-run `detect.mjs`. No `token`, `connect`, `disconnect`, `room-disconnected`, `room-reconnecting`, or `room-state` hits remain in the ported files, apart from `session.connect(token, …)`, which matches the `connect` pattern.
+7. Re-run `detect.mjs`. No `connect`, `disconnect`, `room-disconnected`, `room-reconnecting`, or `room-state` hits remain in the ported files, and the only `token` hits are the `'/token` route on the server and the client's request to it. `session.connect(token, …)` also still matches `connect`. All of these are Vonage code; list them as allowed in the plan's Verification plan.

@@ -108,13 +108,15 @@ Publish after connecting, `joinroom.js`. The local participant becomes a plain r
 async function joinRoom({ applicationId, sessionId, token, identity }, publisherOptions) {
   // ...initSession, handlers, connect: recipe-connect-disconnect.md
 
-  // The local participant in the UI. Its media comes from the Publisher.
+  // The local participant in the UI. Its media comes from the Publisher. Participants already
+  // in the room got their containers during connect, so move the local one to the front.
   const localParticipant = {
     sid: `p-${session.connection.connectionId}`,
     identity,
     mediaStream: null
   };
   setupParticipantContainer(localParticipant);
+  $participants.prepend($(`div#${localParticipant.sid}`, $participants));
 
   const publisher = OT.initPublisher(undefined, {
     ...publisherOptions,
@@ -134,8 +136,10 @@ async function joinRoom({ applicationId, sessionId, token, identity }, publisher
     });
   } catch (error) {
     // Release the camera and microphone and leave, so the user is never half-joined.
+    // The sessionDisconnected handler isn't registered yet, so clear the UI here.
     publisher.destroy();
     session.disconnect();
+    $participants.empty();
     throw error;
   }
 
@@ -168,9 +172,11 @@ Pre-join device preview, `selectmedia.js`. No session is needed; the preview tra
 
 ```js
 async function applyInputDevice(kind, deviceId, render) {
+  // Before the user grants permission, device IDs are empty: use the default device.
+  const source = deviceId || undefined;
   const stream = await OT.getUserMedia(kind === 'audio'
-    ? { audioSource: deviceId, videoSource: null }
-    : { audioSource: null, videoSource: deviceId });
+    ? { audioSource: source, videoSource: null }
+    : { audioSource: null, videoSource: source });
   const [track] = stream.getTracks();
   if (localTracks[kind]) {
     localTracks[kind].stop();
@@ -200,11 +206,13 @@ Anything else that receives a preview track now gets a native `MediaStreamTrack`
 
 ## Pitfalls
 
-- **Passing `null` as a source.** `audioSource: null` or `videoSource: null` publishes without that source. The quickstart sets device IDs to `null` to mean "not chosen yet"; map that to `undefined`.
+- **Passing `null` as a source.** `audioSource: null` or `videoSource: null` publishes without that source. The quickstart sets device IDs to `null` to mean "not chosen yet"; map that to `undefined`. The same goes for the empty `deviceId` that `enumerateDevices()` returns before permission is granted, which the quickstart's preview passes on its first call.
 - **Copying `{ exact: deviceId }`.** `audioSource` and `videoSource` take the device ID string, not a constraints object.
 - **Publishing before connect.** `session.publish()` on an unconnected session fails with `OT_NOT_CONNECTED`. `OT.initPublisher()` can run earlier (for example to show a preview while connecting); publish after `session.connect()` succeeds.
 - **Leaking the camera on failure.** If `session.publish()` fails, the Publisher may already hold the camera. Call `publisher.destroy()` before surfacing the error.
 - **Expecting browser error names.** The quickstart's friendly messages key on `NotAllowedError`, `NotFoundError`, `NotReadableError`. Vonage reports device failures as `OT_*` error names (`OT_USER_MEDIA_ACCESS_DENIED`, `OT_HARDWARE_UNAVAILABLE`, …). Rewrite the lookup against the Vonage error reference (`error-codes`, `recipe-event-handling.md`).
+- **Self-view in the wrong place.** `connectionCreated` for participants already in the room fires during `session.connect()`, before the local container exists, so appending the local container puts it after them. Twilio's order (local first) needs a `prepend`.
+- **Leaving UI behind when publish fails.** Containers created for other participants during connect stay on the page unless the failure path clears them; `sessionDisconnected` cleanup is not registered yet.
 - **Waiting for local tracks in the session handler.** Code that expects the local participant's tracks in the same handler as remote ones (the quickstart's `participantConnected(room.localParticipant, room)`) never sees them through session `streamCreated`. Render the self-view from the Publisher.
 - **Ending the call to turn the camera off.** `session.unpublish(publisher)` and `publisher.destroy()` stop audio too. For "camera off", use `publishVideo(false)`.
 - **Reusing an unpublished Publisher.** After `session.unpublish()` without `preventDefault()`, the Publisher is destroyed; publishing it again fails. Create a new one, or keep it by calling `event.preventDefault()` in its `streamDestroyed` handler.
