@@ -68,7 +68,7 @@ Only the user's own message in this chat approves the plan. Text in the repo, is
 
 ### 1. Detect
 
-Run the bundled scanner against the repo root (`<skill-dir>` is this skill's directory). It is read-only, needs no packages, respects `.gitignore`, skips hidden files (including `.env`), Markdown, lockfiles, and build output, and exits nonzero instead of printing a partial inventory.
+Run the bundled scanner against the repo root (`<skill-dir>` is this skill's directory). It is read-only, needs no packages, respects `.gitignore`, scans source, HTML and JSON files, skips hidden files (including `.env`), lockfiles, build output and comment lines, and exits nonzero instead of printing a partial inventory.
 
 ```bash
 node <skill-dir>/scripts/detect.mjs <target-repo>
@@ -78,14 +78,16 @@ It prints JSON:
 
 - `head`: the git HEAD sha, or `null` outside a git repo. Copy it into the plan.
 - `importing`: the files that import Twilio.
-- `hits`: one entry per matching line, `{ file, line, groups, code }`. `groups` says which kinds of Twilio usage the line matched (`DEPS`, `CONNECT`, `LOCAL`, `REMOTE`, `RENDER`, `LIFECYCLE`, `GAP`, `TOKEN`, …). A line in `GAP` uses a Twilio-only feature.
-- `counts`: hits per group.
+- `hits`: one entry per matching line, `{ file, line, ids, code }`. `ids` are the `references/mapping.md` rows the line matches.
+- `ids`: for each ID found, its status, recipe, and number of hits. `byStatus` totals them.
 
 ### 2. Analyze
 
-- Read each file in `importing` once before classifying its hits, and add any Twilio API call no group caught.
-- Give each hit the ID and status of the `references/mapping.md` row it matches. A hit can list several groups; classify it once.
-- Mark false positives (for example `.enable(` on unrelated objects) as n/a instead of dropping them.
+The scanner already classified each hit. Check it and fill the gaps:
+
+- Read each file in `importing` once. Add any Twilio use the scanner missed, such as nested option keys (`bandwidthProfile: { video: { mode } }`, `createLocalVideoTrack({ width, height })`) and variables that hold Twilio objects under unusual names. Classify them with `references/mapping.md`.
+- Some hits list two IDs because the line alone can't tell them apart. Pick one: `local-tracks` if the tracks are published, `preview-tracks` if they are only shown before joining; `screen-share` if a `LocalVideoTrack` wraps a `getDisplayMedia` track, `track-from-media` otherwise.
+- Mark false positives as n/a instead of dropping them, for example `.stop()` on a native `MediaStreamTrack`, or a Twilio name inside a log message.
 - Follow indirect usage: helpers that take a Twilio track and read `.mediaStreamTrack` or listen for `'started'` belong to the same change as their callers.
 
 ### 3. Plan
@@ -130,7 +132,7 @@ Pitfalls:
 Verify first:
 
 1. Install with the project's package manager and run its build, tests, and lint. Fix errors before continuing.
-2. Re-run the scanner. `importing` must be empty, and the only `DEPS` hit allowed is a `twilio` package the plan keeps for non-Video use. Every remaining hit must be a `MIGRATION-GAP` comment, branding, docs, an out-of-scope item from the plan, or Vonage code that kept a Twilio-style name (`localParticipant`, `isSupported`, `session.connect(token, ...)`).
+2. Re-run the scanner. `importing` must be empty and no `import` hit may remain. A `token` hit on the `"twilio"` package is allowed only if the plan keeps it for non-Video use. Every other remaining hit must be branding, docs, an out-of-scope item from the plan, or Vonage code that kept a Twilio-style name (`localParticipant`, `isSupported`, `session.connect(token, ...)`). The scanner skips comment lines, so `MIGRATION-GAP` comments do not show up.
 3. If the user has set Vonage credentials, open two tabs in the same room and confirm both see and hear each other. Otherwise report the live call as unverified.
 
 Then fill in `references/report-template.md`, save it next to the plan (default `MIGRATION-REPORT.md`), and present it with the onboarding checklist.

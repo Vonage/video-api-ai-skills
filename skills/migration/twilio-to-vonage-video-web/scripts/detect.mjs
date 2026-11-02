@@ -1,38 +1,125 @@
 #!/usr/bin/env node
 // Read-only Twilio Video usage scanner for the twilio-to-vonage-video-web skill.
 // Usage: node scripts/detect.mjs [TARGET]   (TARGET defaults to the current directory)
-// Prints a JSON inventory to stdout. Needs only Node.js 18+, no packages.
+// Prints a JSON inventory to stdout: every line that uses Twilio, tagged with the IDs of the
+// references/mapping.md rows it matches and those rows' statuses. Needs only Node.js 18+, no packages.
 // Inside a git repo it lists files with `git ls-files`, so .gitignore is respected; otherwise it walks the tree.
-// Skips hidden files and folders (including .env), Markdown, lockfiles, minified files, source maps,
-// binaries, and build output. Exits nonzero on any error, so an incomplete inventory is never printed.
+// Scans source, HTML and JSON files only. Skips hidden files and folders (including .env), lockfiles, minified
+// files, build output, and comment lines. Exits nonzero on any error, so an incomplete inventory is never printed.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join, resolve, sep } from 'node:path';
+import { join, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const VERSION = '1.0.0';
+const VERSION = '2.0.0';
 const MAX_CODE = 220;
+const MAPPING = fileURLToPath(new URL('../references/mapping.md', import.meta.url));
 
 const Q = String.raw`["\x27\x60]`; // any quote or backtick
-const IMPORT = String.raw`require\(\s*${Q}twilio(-video)?${Q}\s*\)|from\s+${Q}twilio(-video)?${Q}|Twilio\.Video|sdk\.twilio\.com`;
+const on = names => String.raw`\.(?:on|once|off|addListener|removeListener|prependListener)\(\s*${Q}(?:${names})${Q}`;
+const ON_PARTICIPANT = String.raw`[Pp]articipant\w*`;
+const NOT_ON_PARTICIPANT = String.raw`(?<![Pp]articipant\w*)`;
+// An option or property name used as a key, a property, or shorthand, but not as a plain variable.
+const opt = names => String.raw`\b(?:${names})\s*:|\.(?:${names})\b|(?<!\$)\{[^{}()]*\b(?:${names})\s*(?=[,}])`;
 
-// One regex per group. A line can match several groups; if it matches GAP, it is a Twilio-only feature.
-const GROUPS = {
-  DEPS: String.raw`"(twilio-video|twilio|@twilio/[a-z-]+)"\s*:|${IMPORT}|import\(\s*${Q}twilio-video|media\.twiliocdn\.com|twilio-video(\.min)?\.js`,
-  CONNECT: String.raw`\b(Video\.)?connect\(\s*[\w.$"\x27\x60]*[Tt]oken|\bname\s*:\s*\w*[Rr]oom\w*|\.name\s*=\s*\w*[Rr]oom\w*`,
-  SUPPORT: String.raw`\bisSupported\b|Logger\.getLogger|\bTwilioError\b`,
-  LOCAL: String.raw`\b(createLocalTracks|createLocalAudioTrack|createLocalVideoTrack)\s*\(|new\s+(Video\.)?Local(Audio|Video)Track\s*\(|\b(un)?publishTracks?\s*\(|\blocalParticipant\b|\.(audioTracks|videoTracks|dataTracks)\b|\.mediaStreamTrack\b|\.(enable|disable|restart)\s*\(|\bisEnabled\b|[Tt]rack\w*\.stop\s*\(`,
-  REMOTE: String.raw`\.participants\b|\.tracks\.forEach|\.(on|once|off|addListener|removeListener)\(\s*${Q}(participantConnected|participantDisconnected|participantReconnecting|participantReconnected|trackSubscribed|trackUnsubscribed|trackPublished|trackUnpublished|trackSubscriptionFailed|trackEnabled|trackDisabled|trackStarted|trackStopped|trackDimensionsChanged|subscribed|unsubscribed|started|stopped|enabled|disabled)${Q}`,
-  RENDER: String.raw`\.(attach|detach)\s*\(`,
-  LIFECYCLE: String.raw`\b\w*[Rr]oom\w*\.disconnect\s*\(|\.(on|once)\(\s*${Q}(disconnected|reconnecting|reconnected)${Q}`,
-  GAP: String.raw`LocalDataTrack|[Dd]ataTrack\w*\.send|\.on\(\s*${Q}(message|trackMessage)${Q}|networkQuality\w*|dominantSpeaker\w*|bandwidthProfile|clientTrackSwitchOffControl|contentPreferencesMode|maxSubscriptionBitrate|renderDimensions|trackSwitchOffMode|\.setPriority\s*\(|\.switch(On|Off)\s*\(|\bisSwitchedOff\b|setContentPreferences|renderHint|preferred(Audio|Video)Codecs|maxAudioBitrate|maxVideoBitrate|addProcessor|removeProcessor|VideoProcessor|noiseCancellation|automaticSubscription|\.getStats\s*\(|\b\w+\._signaling\b|recordingRules|\bcompositions?\b|statusCallback|\.video\.(v1\.)?(rooms|recordings|compositions|compositionHooks)`,
-  TOKEN: String.raw`\bAccessToken\b|\bVideoGrant\b|\btoJwt\s*\(|\bTWILIO_[A-Z_]+\b|new\s+Twilio\s*\(|require\(\s*${Q}twilio${Q}\s*\)\s*\(`,
-  DOMAINS: String.raw`twilio\.com|twiliocdn\.com|twil\.io|[Cc]ontent-[Ss]ecurity-[Pp]olicy|connect-src|media-src`,
-};
-const PATTERNS = Object.entries(GROUPS).map(([group, src]) => [group, new RegExp(src)]);
-const IMPORT_RE = new RegExp(IMPORT);
+// [mapping ID(s), regex]. A line gets the IDs of every rule it matches. A rule with several IDs means
+// the line could be either one; the agent picks during Analyze.
+const RULES = [
+  // Packages, imports, server
+  ['import', String.raw`"twilio-video"\s*:|require\(\s*${Q}twilio-video${Q}\s*\)|from\s+${Q}twilio-video${Q}|import\(\s*${Q}twilio-video|\bTwilio\.Video\b|sdk\.twilio\.com|media\.twiliocdn\.com|twilio-video(\.min)?\.js`],
+  ['other-package', String.raw`"@twilio(?:-labs)?/(?!video-processors|krisp)[\w-]+"\s*:|require\(\s*${Q}@twilio(?:-labs)?/(?!video-processors|krisp)|from\s+${Q}@twilio(?:-labs)?/(?!video-processors|krisp)`],
+  ['token', String.raw`"twilio"\s*:|require\(\s*${Q}twilio${Q}\s*\)(?!\s*\()|\bAccessToken\b|\bVideoGrant\b|\btoJwt\s*\(|\.addGrant\s*\(|\btoken\.identity\s*=|\bTWILIO_[A-Z_]+\b|${Q}/token\b`],
+  ['rest-api', String.raw`require\(\s*${Q}twilio${Q}\s*\)\s*\(|new\s+Twilio\s*\(|recordingRules|\bcompositions?\b|statusCallback|\.video\.(?:v1\.)?(?:rooms|recordings|compositions|compositionHooks)`],
+  ['twilio-url', String.raw`(?<!sdk\.)twilio\.com|(?<!media\.)twiliocdn\.com|twil\.io`],
 
+  // Room and connection
+  ['is-supported', String.raw`\bisSupported\b`],
+  ['logger', String.raw`\bLogger\.getLogger\(|\.getLogger\(\s*${Q}twilio-video|\b\w*[Ll]ogger\.setLevel\(`],
+  ['connect', String.raw`\b(?:Video\.)?connect\(\s*[\w.$"\x27\x60]*[Tt]oken|\bname\s*:\s*(?:\w*[Rr]oom\w*|${Q}[^"\x27\x60]*room[^"\x27\x60]*${Q})|\.name\s*=\s*\w*[Rr]oom\w*|\btracks\s*:\s*\[\s*\]`],
+  ['disconnect', String.raw`\b\w*[Rr]oom\w*\.disconnect\s*\(`],
+  ['room-name', String.raw`\b\w*[Rr]oom\w*\.(?:name|sid)\b`],
+  ['room-state', String.raw`\b\w*[Rr]oom\w*\.state\b`],
+  ['connect-region', String.raw`\bregion\s*:`],
+  ['room-disconnected', NOT_ON_PARTICIPANT + on('disconnected')],
+  ['room-reconnecting', NOT_ON_PARTICIPANT + on('reconnecting|reconnected')],
+
+  // Participants
+  ['local-participant', String.raw`\.localParticipant\b|\{[^}]*\blocalParticipant\b[^}]*\}\s*=`],
+  ['participants', String.raw`\.participants\b`],
+  ['participant-sid', String.raw`\b\w*(?:[Pp]articipant|[Ss]peaker)\w*\.sid\b|\{[^}]*\bsid\b[^}]*\}\s*=\s*\w*[Pp]articipant`],
+  ['identity', String.raw`\b\w*(?:[Pp]articipant|[Ss]peaker)\w*\.identity\b|\{[^}]*\bidentity\b[^}]*\}\s*=\s*\w*[Pp]articipant`],
+  ['participant-tracks', String.raw`\.(?:audioTracks|videoTracks|tracks)\b(?!\s*:)`],
+  ['participant-state', String.raw`\b\w*[Pp]articipant\w*\.state\b`],
+  ['participant-connected', on('participantConnected')],
+  ['participant-disconnected', on('participantDisconnected') + '|' + ON_PARTICIPANT + on('disconnected')],
+  ['participant-reconnecting', on('participantReconnecting|participantReconnected') + '|' + ON_PARTICIPANT + on('reconnecting|reconnected')],
+
+  // Local media
+  [['local-tracks', 'preview-tracks'], String.raw`\b(?:createLocalTracks|createLocalAudioTrack|createLocalVideoTrack)\s*\(`],
+  ['local-tracks', String.raw`\btracks\s*:\s*\[?\s*(?!\w*[Dd]ata)[A-Za-z_$]`],
+  ['track-from-media', String.raw`new\s+(?:Video\.)?LocalAudioTrack\s*\(`],
+  [['track-from-media', 'screen-share'], String.raw`new\s+(?:Video\.)?LocalVideoTrack\s*\(`],
+  ['screen-share', String.raw`\.getDisplayMedia\s*\(`],
+  ['device-options', String.raw`\bdeviceId\s*[:=]\s*\{|(?<!\$)\{\s*deviceId\s*\}`],
+  ['capture-options', String.raw`\bvideo\s*:\s*\{[^}]*\b(?:width|height|frameRate)\b`],
+  ['publish-track', String.raw`\b(?:un)?publishTracks?\s*\(`],
+  ['local-track-published', String.raw`\b\w*[Ll]ocalParticipant` + on('trackPublished|trackPublicationFailed')],
+  ['track-enable', String.raw`\.(?:enable|disable)\s*\(`],
+  ['track-restart', String.raw`\.restart\s*\(`],
+  ['track-stop', String.raw`\b\w*[Tt]racks?\w*(?:\[[^\]]+\])?\.stop\s*\(`],
+  ['media-stream-track', String.raw`\.mediaStreamTrack\b`],
+
+  // Remote media
+  ['track-subscribed', String.raw`(?<![Ll]ocalParticipant)` + on('trackSubscribed|trackPublished|subscribed|trackSubscriptionFailed') + String.raw`|\bautomaticSubscription\b`],
+  ['track-unsubscribed', on('trackUnsubscribed|trackUnpublished|unsubscribed')],
+  ['publication', String.raw`\b\w*[Pp]ub(?:lication)?\w*\.(?:track|isSubscribed|trackSid)\b|\}\s*=\s*\w*[Pp]ublication\b|\{\s*track\b[^}]*\}\s*=|\]\.track\b`],
+  ['track-kind', String.raw`\b\w*(?:[Tt]rack|[Pp]ublication)\.kind\b`],
+  ['video-dimensions', String.raw`\.dimensions\b`],
+  ['track-name', String.raw`\.trackName\b|\b\w*[Tt]rack\.name\b`],
+  ['attach', String.raw`\.(?:attach|detach)\s*\(`],
+  ['remote-enabled', String.raw`\bisEnabled\b`],
+  ['track-enabled-event', on('trackEnabled|trackDisabled|enabled|disabled')],
+  ['track-started', on('trackStarted|started')],
+  ['track-stopped', on('trackStopped|stopped')],
+  ['track-dimensions', on('trackDimensionsChanged|dimensionsChanged')],
+
+  // Twilio-only features
+  ['data-track', String.raw`\bLocalDataTrack\b|[Dd]ataTrack\w*\.send\s*\(|\.dataTracks\b|\btracks\s*:\s*\[\s*\w*[Dd]ata|` + on('message|trackMessage')],
+  ['dominant-speaker', opt('dominantSpeaker') + '|' + on('dominantSpeakerChanged')],
+  ['network-quality', opt('networkQuality|networkQualityLevel|networkQualityStats') + String.raw`|\.setNetworkQualityConfiguration\s*\(|` + on('networkQualityLevelChanged')],
+  ['bandwidth-profile', opt('bandwidthProfile|clientTrackSwitchOffControl|contentPreferencesMode|maxSubscriptionBitrate|renderDimensions|trackSwitchOffMode|dominantSpeakerPriority|renderHints?') + String.raw`|\.setPriority\b|\.switch(?:On|Off)\s*\(|\.isSwitchedOff\b|\.setContentPreferences\s*\(|` + on('switchedOff|switchedOn|trackSwitchedOff|trackSwitchedOn')],
+  ['codec-preferences', opt('preferredAudioCodecs|preferredVideoCodecs')],
+  ['bitrate-caps', opt('maxAudioBitrate|maxVideoBitrate') + String.raw`|\.setParameters\s*\(`],
+  ['video-processors', String.raw`addProcessor|removeProcessor|VideoProcessor|\bprocessFrame\s*\(|\.processor\b|@twilio/video-processors`],
+  ['noise-cancellation', opt('noiseCancellation\\w*') + '|@twilio/krisp'],
+  ['stats', String.raw`\.getStats\s*\(|\b(?:local|remote)(?:Audio|Video)TrackStats\b`],
+  ['error-codes', String.raw`\bTwilioError\b|\.code\s*===?\s*[25]\d{4}\b`],
+  ['sdk-internals', String.raw`\b\w+\._signaling\b`],
+].map(([ids, src]) => [[].concat(ids), new RegExp(src)]);
+
+const IMPORT_RE = RULES.find(([ids]) => ids[0] === 'import')[1];
+const SCANNED = /\.(?:[cm]?js|jsx|ts|tsx|vue|svelte|astro|html?|ejs|hbs|json)$/;
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage']);
 const SKIP_FILES = new Set(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml']);
+const COMMENT = /^\s*(?:\/\/|\/\*|\*|<!--)/;
+
+// Reads ID → { status, recipe } from every table in mapping.md that has ID and Status columns.
+export function readMapping(path = MAPPING) {
+  const mapping = {};
+  let cols = null;
+  for (const line of readFileSync(path, 'utf8').split('\n')) {
+    if (!line.startsWith('|')) { cols = null; continue; }
+    const cells = line.split('|').slice(1, -1).map(c => c.trim().replace(/^`|`$/g, ''));
+    if (!cols) {
+      cols = { id: cells.indexOf('ID'), status: cells.indexOf('Status'), recipe: cells.indexOf('Recipe') };
+      if (cols.id < 0 || cols.status < 0) cols = { skip: true };
+    } else if (!cols.skip && !/^-+$/.test(cells[0])) {
+      mapping[cells[cols.id]] = { status: cells[cols.status], recipe: cells[cols.recipe] || null };
+    }
+  }
+  for (const [ids] of RULES) for (const id of ids) if (!mapping[id]) throw new Error(`rule ID "${id}" is not in mapping.md`);
+  return mapping;
+}
 
 function skipped(relPath) {
   const parts = relPath.split('/');
@@ -40,7 +127,8 @@ function skipped(relPath) {
   return parts.some(p => p.startsWith('.')) ||
     parts.slice(0, -1).some(p => SKIP_DIRS.has(p)) ||
     SKIP_FILES.has(name) ||
-    /\.(min\.js|map|md)$/.test(name);
+    !SCANNED.test(name) ||
+    /\.min\.js$/.test(name);
 }
 
 function git(root, args) {
@@ -75,45 +163,56 @@ function listFiles(root) {
   return files;
 }
 
-function scan(root) {
+export function scan(root) {
   const files = listFiles(root).map(p => p.split(sep).join('/')).sort();
   const hits = [];
   const importing = [];
   for (const file of files) {
     const buf = readFileSync(join(root, file));
     if (buf.subarray(0, 8000).includes(0)) continue; // binary
-    const lines = buf.toString('utf8').split(/\r?\n/);
     let imports = false;
-    lines.forEach((text, i) => {
-      const groups = PATTERNS.filter(([, re]) => re.test(text)).map(([group]) => group);
-      if (!groups.length) return;
-      if (IMPORT_RE.test(text)) imports = true;
+    buf.toString('utf8').split(/\r?\n/).forEach((text, i) => {
+      if (COMMENT.test(text)) return;
+      const ids = [...new Set(RULES.filter(([, re]) => re.test(text)).flatMap(([ruleIds]) => ruleIds))];
+      if (!ids.length) return;
+      if (IMPORT_RE.test(text) && !file.endsWith('.json')) imports = true;
       const code = text.trim();
-      hits.push({ file, line: i + 1, groups, code: code.length > MAX_CODE ? `${code.slice(0, MAX_CODE)}…` : code });
+      hits.push({ file, line: i + 1, ids, code: code.length > MAX_CODE ? `${code.slice(0, MAX_CODE)}…` : code });
     });
     if (imports) importing.push(file);
   }
-  const counts = Object.fromEntries(Object.keys(GROUPS).map(g => [g, hits.filter(h => h.groups.includes(g)).length]));
-  return { files, importing, hits, counts };
+  return { files, importing, hits };
 }
 
-try {
+function main() {
   const root = resolve(process.argv[2] || '.');
   if (!statSync(root).isDirectory()) throw new Error(`target is not a directory: ${root}`);
-  const { files, importing, hits, counts } = scan(root);
+  const mapping = readMapping();
+  const { files, importing, hits } = scan(root);
+  const ids = {};
+  for (const h of hits) for (const id of h.ids) (ids[id] ||= { ...mapping[id], hits: 0 }).hits++;
+  const byStatus = {};
+  for (const { status, hits: n } of Object.values(ids)) byStatus[status] = (byStatus[status] || 0) + n;
   const report = {
     scanner: `detect.mjs ${VERSION}`,
     target: root,
     head: git(root, ['rev-parse', 'HEAD'])?.trim() || null,
     filesScanned: files.length,
-    counts,
+    byStatus,
+    ids,
     importing,
     hits: '__HITS__',
   };
   // One hit per line keeps the output short enough to read.
   const hitLines = hits.length ? `[\n${hits.map(h => `    ${JSON.stringify(h)}`).join(',\n')}\n  ]` : '[]';
   process.stdout.write(`${JSON.stringify(report, null, 2).replace('"__HITS__"', hitLines)}\n`);
-} catch (e) {
-  process.stderr.write(`DETECT ERROR: ${e.message}. Inventory incomplete.\n`);
-  process.exit(1);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  try {
+    main();
+  } catch (e) {
+    process.stderr.write(`DETECT ERROR: ${e.message}. Inventory incomplete.\n`);
+    process.exit(1);
+  }
 }
