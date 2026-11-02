@@ -1,0 +1,21 @@
+skills/migration/twilio-to-vonage-video-web/references/mapping.md
+  s_f27d3f8fcf43f4::t_3e0beed5b0a711 1-102
+README.md
+  s_f27d3f8fcf43f4::t_280e8923f21f84 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "91692d61cd828e3a07e60bf7b01625669ebd9895",
+  "prompts": {},
+  "sessions": {
+    "s_f27d3f8fcf43f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3debcc22-0350-40d7-ab54-375ad40dd044",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
