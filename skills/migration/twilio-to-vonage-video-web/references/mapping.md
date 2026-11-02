@@ -36,11 +36,21 @@ Background for reading the tables below. Not matched against scanner hits.
 
 | ID | Twilio (`twilio-video`) | Vonage (`@vonage/client-sdk-video`, global `OT`) | Status | Recipe |
 |---|---|---|---|---|
-| `import` | `require('twilio-video')` / `Twilio.Video` (CDN) | `require('@vonage/client-sdk-video')` / global `OT` from `https://video.standard.vonage.com/v2/js/opentok.min.js` | `direct` | |
+| `import` | `"twilio-video"` in `package.json`, `require('twilio-video')` / `Twilio.Video` (CDN) | `"@vonage/client-sdk-video"` pinned, `require('@vonage/client-sdk-video')` / global `OT` from `https://video.standard.vonage.com/v2/js/opentok.min.js` | `direct` | |
 | `is-supported` | `isSupported` | `OT.checkSystemRequirements() === 1` | `direct` | |
 | `logger` | `Logger.getLogger('twilio-video').setLevel('debug')` | `OT.setLogLevel(OT.DEBUG)` | `direct` | |
 | `connect` | `connect(token, { name, audio, video })` | Server returns `{ applicationId, sessionId, token }`. Client: `OT.initSession(applicationId, sessionId)`, then `session.connect(token, cb)`, then `OT.initPublisher(...)` and `session.publish(publisher, cb)` | `recipe` | `connect-disconnect` |
 | `disconnect` | `room.disconnect()` | `session.disconnect()` | `recipe` | `connect-disconnect` |
+| `room-state` | `room.state` (`'connected'`, `'reconnecting'`, `'disconnected'`) | No state property. Track it from `sessionConnected`, `sessionReconnecting`, `sessionReconnected`, `sessionDisconnected` | `recipe` | `reconnection` |
+| `local-participant` | `room.localParticipant` | `session.connection` plus the app's Publisher | `recipe` | `publish-unpublish` |
+| `participant-sid` | `participant.sid` | `connection.connectionId` | `direct` | |
+| `participant-tracks` | `participant.tracks` / `audioTracks` / `videoTracks` | Remote: the app's map of streams per connection, built from `streamCreated` / `streamDestroyed` (`stream.connection`). Local: the app's Publisher. | `recipe` | `subscribe` |
+| `participant-state` | `participant.state` (`'connected'`, `'reconnecting'`, `'disconnected'`) | No state property. Remote: Subscriber `disconnected` / `connected`. Local: the session reconnection events. | `recipe` | `reconnection` |
+| `publication` | `publication.track` / `isSubscribed` / `trackSid` | Remote: the Subscriber for the stream (`session.getSubscribersForStream(stream)`). Local: the Publisher. | `recipe` | `subscribe` |
+| `track-kind` | `track.kind` / `publication.kind` (`'audio'`, `'video'`, `'data'`) | One Stream carries audio and video: `stream.hasAudio`, `stream.hasVideo`, `stream.videoType`. Data has no stream; see `data-track`. | `recipe` | `subscribe` |
+| `track-name` | `track.name` / `publication.trackName` | `stream.name` (set with the publisher `name` option) | `direct` | |
+| `video-dimensions` | `track.dimensions` | `publisher.videoWidth()` / `videoHeight()` (same on Subscriber) | `direct` | |
+| `track-restart` | `localTrack.restart(constraints)` | `publisher.setVideoSource(deviceId)` / `publisher.setAudioSource(deviceId)` | `recipe` | `device-switching` |
 | `local-tracks` | `createLocalTracks` / `createLocalAudioTrack` / `createLocalVideoTrack` used to join | `OT.initPublisher(target, { audioSource, videoSource, resolution, frameRate })` | `recipe` | `publish-unpublish` |
 | `preview-tracks` | `createLocalTracks` used only for a pre-join device preview | `navigator.mediaDevices.getUserMedia()` or `OT.getUserMedia()`. No session is needed. | `direct` | |
 | `device-options` | Option `audio: { deviceId }` / `video: { deviceId }` | `audioSource: deviceId` / `videoSource: deviceId` (use `false` to disable a source) | `recipe` | `device-switching` |
@@ -56,7 +66,7 @@ Background for reading the tables below. Not matched against scanner hits.
 | `attach` | `track.attach(el)` / `track.detach()` | `session.subscribe(stream, target, props)` / `session.unsubscribe(subscriber)`. See the rendering pattern below. | `recipe` | `subscribe` |
 | `identity` | `participant.identity` | `connection.data` (set via token `data`) or `stream.name` (set via publisher `name`) | `direct` | |
 | `room-name` | `room.name` / `room.sid` | The app's room name / `session.sessionId` | `direct` | |
-| `token` | `AccessToken` + `VideoGrant` + `toJwt()` on the server | `generateClientToken()` from `@vonage/video`, starting from `assets/token-endpoint.js` | `recipe` | `connect-disconnect` |
+| `token` | Server: `"twilio"` package, `AccessToken` + `VideoGrant` + `toJwt()`, `TWILIO_*` env vars. Client: the request to the token route. | `generateClientToken()` from `@vonage/video`, starting from `assets/token-endpoint.js`; `VONAGE_APPLICATION_ID`, `VONAGE_PRIVATE_KEY`. The client reads `{ applicationId, sessionId, token }`. | `recipe` | `connect-disconnect` |
 
 ## Events
 
@@ -64,11 +74,13 @@ Background for reading the tables below. Not matched against scanner hits.
 |---|---|---|---|---|
 | `participant-connected` | `room.on('participantConnected')` | `session.on('connectionCreated')`. It also fires for existing connections and for your own connection on connect, so skip `event.connection.connectionId === session.connection.connectionId`. | `recipe` | `event-handling` |
 | `participant-disconnected` | `room.on('participantDisconnected')` | `session.on('connectionDestroyed')` | `recipe` | `event-handling` |
-| `track-subscribed` | `trackPublished` / `trackSubscribed` / publication `subscribed` | `session.on('streamCreated')`, then `session.subscribe(event.stream, ...)` | `recipe` | `subscribe` |
+| `track-subscribed` | `trackPublished` / `trackSubscribed` / publication `subscribed` / `trackSubscriptionFailed`; option `automaticSubscription` | `session.on('streamCreated')`, then `session.subscribe(event.stream, ...)`; failures arrive in the `subscribe` callback. Vonage never subscribes automatically. | `recipe` | `subscribe` |
 | `track-unsubscribed` | `trackUnpublished` / `trackUnsubscribed` / publication `unsubscribed` | `session.on('streamDestroyed')` | `recipe` | `subscribe` |
 | `track-enabled-event` | Remote `trackEnabled` / `trackDisabled` | `session.on('streamPropertyChanged')` with `changedProperty` `hasAudio` or `hasVideo` | `recipe` | `mute-unmute` |
 | `track-started` | `trackStarted` / track `started` | Publisher or Subscriber `videoElementCreated` (or `mediaStreamAvailable`) | `recipe` | `subscribe` |
+| `track-stopped` | `trackStopped` / track `stopped` (for example the user ends a screen share from the browser) | Publisher `mediaStopped` | `direct` | |
 | `track-dimensions` | `trackDimensionsChanged` | Publisher or Subscriber `videoDimensionsChanged` | `direct` | |
+| `local-track-published` | `localParticipant.on('trackPublished')` / `trackPublicationFailed` | The `session.publish(publisher, cb)` callback, or Publisher `streamCreated` | `recipe` | `publish-unpublish` |
 | `room-reconnecting` | `room.on('reconnecting')` / `room.on('reconnected')` | `session.on('sessionReconnecting')` / `session.on('sessionReconnected')` | `recipe` | `reconnection` |
 | `room-disconnected` | `room.on('disconnected', (room, error))` | `session.on('sessionDisconnected', e)`. Treat `e.reason === 'clientDisconnected'` as a normal leave. Other reasons are `networkDisconnected`, `forceDisconnected`, `mediaIdle`, `serverRotation`. | `recipe` | `connect-disconnect` |
 
@@ -99,4 +111,12 @@ Features whose Vonage counterpart works differently enough that the user decides
 | `rest-api` | Twilio REST: Rooms, Recordings, Recording Rules, Compositions, status callbacks | `.video.v1.*`, `recordingRules`, `compositions`, `statusCallback` | Archiving, Experience Composer, Live Streaming, and application callbacks (server-side work) | `decide` | |
 | `bitrate-caps` | Bitrate caps in connect options | `maxAudioBitrate`, `maxVideoBitrate` | Publisher `audioBitrate`, `setMaxVideoBitrate` | `decide` | |
 | `noise-cancellation` | Noise cancellation | `noiseCancellation*` | Publisher `audioFilter: { type: 'advancedNoiseSuppression' }` | `decide` | |
+| `connect-region` | Signaling region (`region` connect option) | `region:` | `createSession({ location })` takes an IP address hint for where the session is hosted | `decide` | |
 | `sdk-internals` | Twilio SDK internals | `._signaling` | None. Remove the test-only code. | `none` | |
+
+## Other Twilio references
+
+| ID | Twilio | Vonage | Status | Recipe |
+|---|---|---|---|---|
+| `other-package` | Other Twilio packages (`@twilio/conversations`, `@twilio/video-room-monitor`, `@twilio-labs/plugin-rtc`, …) | Depends on the package, for example chat → `session.signal()`, room monitor → Vonage Video Inspector. Keep packages used for non-Video products. | `decide` | |
+| `twilio-url` | Twilio URLs in code or HTML (docs, console, branding) | The matching developer.vonage.com page, or remove the link | `direct` | |
