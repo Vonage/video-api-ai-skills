@@ -13,7 +13,15 @@ const video = new Video({
 // Dev only: use a shared store (DB/cache) in production.
 const sessions = new Map();
 function sessionIdFor(roomName) {
-  if (!sessions.has(roomName)) sessions.set(roomName, video.createSession({}).then(s => s.sessionId));
+  if (!sessions.has(roomName)) {
+    const sessionId = video.createSession({}).then(s => s.sessionId);
+    // Forget only a failed creation, so the next request retries. A later token error must not
+    // drop a room people are already in.
+    sessionId.catch(() => {
+      if (sessions.get(roomName) === sessionId) sessions.delete(roomName);
+    });
+    sessions.set(roomName, sessionId);
+  }
   return sessions.get(roomName);
 }
 
@@ -31,7 +39,6 @@ app.get('/token', requireAuth, async (req, res) => {
     });
     res.json({ applicationId: process.env.VONAGE_APPLICATION_ID, sessionId, token, identity });
   } catch {
-    sessions.delete(roomName);
     res.status(500).json({ error: 'Could not create session or token' });
   }
 });
