@@ -41,7 +41,7 @@ Background for reading the tables below. Not matched against scanner hits.
 | `logger` | `Logger.getLogger('twilio-video').setLevel('debug')` | `OT.setLogLevel(OT.DEBUG)` | `direct` | |
 | `connect` | `connect(token, { name, audio, video })` | Server returns `{ applicationId, sessionId, token }`. Client: `OT.initSession(applicationId, sessionId)`, then `session.connect(token, cb)`, then `OT.initPublisher(...)` and `session.publish(publisher, cb)` | `recipe` | `connect-disconnect` |
 | `disconnect` | `room.disconnect()` | `session.disconnect()` | `recipe` | `connect-disconnect` |
-| `room-state` | `room.state` (`'connected'`, `'reconnecting'`, `'disconnected'`) | No state property. Track it from `sessionConnected`, `sessionReconnecting`, `sessionReconnected`, `sessionDisconnected` | `recipe` | `reconnection` |
+| `room-state` | `room.state` (`'connected'`, `'reconnecting'`, `'disconnected'`) | No state property. Track it from `sessionConnected`, `sessionReconnecting`, `sessionReconnected`, `sessionDisconnected` | `recipe` | `connect-disconnect` |
 | `local-participant` | `room.localParticipant` | The app's Publisher for tracks and publishing; `session.connection` for `identity` / `sid` (`connection.data` / `connectionId`) | `recipe` | `publish-unpublish` |
 | `participant-sid` | `participant.sid` | `connection.connectionId` | `direct` | |
 | `participant-tracks` | `participant.tracks` / `audioTracks` / `videoTracks` | Remote: the app's map of streams per connection, built from `streamCreated` / `streamDestroyed` (`stream.connection`). Local: the app's Publisher. | `recipe` | `subscribe` |
@@ -54,7 +54,7 @@ Background for reading the tables below. Not matched against scanner hits.
 | `local-tracks` | `createLocalTracks` / `createLocalAudioTrack` / `createLocalVideoTrack` used to join | `OT.initPublisher(target, { audioSource, videoSource, resolution, frameRate })` | `recipe` | `publish-unpublish` |
 | `preview-tracks` | `createLocalTracks` used only for a pre-join device preview | `OT.initPublisher(target, { audioSource, videoSource })` without publishing, then `session.publish(publisher)` after connect, so the camera opens once. For a throwaway preview (for example a device picker), `OT.getUserMedia()` and stop its tracks when done. No session is needed. | `recipe` | `publish-unpublish` |
 | `device-options` | Option `audio: { deviceId }` / `video: { deviceId }` | `audioSource: deviceId` / `videoSource: deviceId` (use `false` to disable a source) | `recipe` | `device-switching` |
-| `capture-options` | Option `video: { width, height, frameRate }` | `resolution: '1280x720'` (one of `1920x1080`, `1280x720`, `640x480`, `320x240`) and `frameRate` (one of `30`, `15`, `7`, `1`). Pick the nearest listed value and note it in the plan. If the client cannot capture it, the SDK uses the next largest supported setting. Both are ignored when `videoSource` is a `MediaStreamTrack`. | `direct` | |
+| `capture-options` | Option `video: { width, height, frameRate }` | `resolution: '1280x720'` (one of `1920x1080`, `1280x960`, `1280x720`, `640x480`, `640x360`, `320x240`, `320x180`) and `frameRate` (one of `30`, `15`, `7`, `1`). Pick the nearest listed value and note it in the plan. If the client cannot capture it, the SDK uses the next largest supported setting. Both are ignored when `videoSource` is a `MediaStreamTrack`. | `direct` | |
 | `track-from-media` | `new LocalVideoTrack(mediaStreamTrack)` | `videoSource: mediaStreamTrack` | `direct` | |
 | `screen-share` | Screen share via `getDisplayMedia` + `LocalVideoTrack` | `OT.initPublisher(target, { videoSource: 'screen' })` as a second publisher | `recipe` | `screen-share` |
 | `publish-track` | `localParticipant.publishTrack(t)` / `unpublishTrack(t)` | `session.publish(publisher)` / `session.unpublish(publisher)`. To stop only the camera, use `publisher.publishVideo(false)` | `recipe` | `publish-unpublish` |
@@ -81,7 +81,7 @@ Background for reading the tables below. Not matched against scanner hits.
 | `track-stopped` | `trackStopped` / track `stopped` (for example the user ends a screen share from the browser) | Publisher `mediaStopped` | `direct` | |
 | `track-dimensions` | `trackDimensionsChanged` | Publisher or Subscriber `videoDimensionsChanged` | `direct` | |
 | `local-track-published` | `localParticipant.on('trackPublished')` / `trackPublicationFailed` | The `session.publish(publisher, cb)` callback, or Publisher `streamCreated` | `recipe` | `publish-unpublish` |
-| `room-reconnecting` | `room.on('reconnecting')` / `room.on('reconnected')` | `session.on('sessionReconnecting')` / `session.on('sessionReconnected')` | `recipe` | `reconnection` |
+| `room-reconnecting` | `room.on('reconnecting')` / `room.on('reconnected')` | `session.on('sessionReconnecting')` / `session.on('sessionReconnected')` | `recipe` | `connect-disconnect` |
 | `room-disconnected` | `room.on('disconnected', (room, error))` | `session.on('sessionDisconnected', e)`. Treat `e.reason === 'clientDisconnected'` as a normal leave. Other reasons are `networkDisconnected`, `forceDisconnected`, `mediaIdle`, `serverRotation`. | `recipe` | `connect-disconnect` |
 
 Rendering pattern for apps that own their `<video>` elements (the usual Twilio `attach` style):

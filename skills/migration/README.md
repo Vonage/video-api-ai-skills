@@ -64,7 +64,14 @@ Each `recipe-<name>.md` uses these sections:
 ```markdown
 # Recipe: <name>
 
-Mapping IDs: <ids from mapping.md this recipe covers>
+Mapping IDs: <ids from mapping.md whose Recipe column names this recipe>
+Depends on: <recipes that must be applied first, or "none">
+Source: <the sample app files the Before code comes from, with the pinned commit>
+
+## Detection
+| ID | Scanner matches | Also find by reading |
+|---|---|---|
+<one row per mapping ID: what detect.mjs flags, and the related code it cannot see>
 
 ## Before (Twilio)
 <minimal real-world code, as found in sample apps>
@@ -81,3 +88,6 @@ Mapping IDs: <ids from mapping.md this recipe covers>
 ## Check it works
 <what to do in the app to confirm it>
 ```
+
+Keep Before and After close to the source app, trimmed to the lines the recipe changes. Every Vonage
+call in After must exist in the SDK version named in the skill's "Last verified" line.

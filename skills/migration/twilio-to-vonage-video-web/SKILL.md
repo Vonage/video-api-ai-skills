@@ -59,6 +59,7 @@ Last verified with `twilio-video@2.36.1`, `@vonage/client-sdk-video@2.35.3`, `@v
 - Never touch Twilio accounts or REST resources. Decommissioning Twilio is the user's step.
 - Pin exact versions. During Plan, resolve the latest release with `npm view <pkg> version` and write that exact version under Dependencies. If its major version is newer than the one in "Last verified", check the SDK release notes against the APIs used and record the result under Risks. Apply installs the plan's versions (`npm install --save-exact <pkg>@<version>`), not newer ones.
 - Keep the app's code style, framework, bundler, and file layout. Change the smallest surface that removes Twilio.
+- For Vonage code no recipe covers, follow the `vonage-video` skill if it is installed (`npx skills add Vonage/video-api-ai-skills --skill vonage-video`). If it is not, apply its core rules: `sessionReconnecting` is transient and keeps every view and Subscriber; only `sessionDisconnected` ends the call; a failed publish or subscribe is rolled back so no frozen tile or half-joined state remains; timers, pollers, and listeners the app starts for a call stop when it ends; mute and camera state reset for the next call.
 
 ## Workflow
 
@@ -121,7 +122,7 @@ Before changing anything, check the plan, even if you wrote it moments ago:
    - Only `head` differs (for example, the user committed the plan file): the Twilio code is unchanged. Continue, and note the new HEAD in the report.
    - Both match: continue.
 
-Port in the plan's Order of changes, which follows the steps below. For each Files to change row with a recipe, read `references/recipe-<name>.md` first. If that file does not exist yet, port from the `mapping.md` row and the Vonage reference, and say so in the report.
+Port in the plan's Order of changes, which follows the steps below. For each Files to change row with a recipe, read `references/recipe-<name>.md` first and apply the recipes it lists under Depends on before it. `connect-disconnect` comes first, then `publish-unpublish` and `subscribe`; with those three applied, the app makes a two-browser call, so check that before porting the rest. If a recipe file does not exist yet, port from the `mapping.md` row and the Vonage reference, and say so in the report.
 
 1. Dependencies: remove `twilio-video` (and `twilio` if it only issues Video tokens), and add the Vonage packages at the exact versions in the plan. CDN apps: replace the Twilio `<script>` with `https://video.standard.vonage.com/v2/js/opentok.min.js` and use the global `OT`.
 2. Token endpoint (`token`): replace `AccessToken`/`VideoGrant` with `assets/token-endpoint.js`. The client sends the room name and reads `{ applicationId, sessionId, token, identity }`.
@@ -135,7 +136,7 @@ Port in the plan's Order of changes, which follows the steps below. For each Fil
 10. Open decisions: port the ones answered with the Vonage option; apply the MIGRATION-GAP rule to the rest and to every `none` row.
 11. Remove remaining Twilio strings that affect behavior (env var names, error handling). Leave branding and docs for the report.
 
-Start from `assets/client.js` (join, subscribe, publish with cleanup on failure) and `assets/token-endpoint.js` (token endpoint behind the app's auth; identity from the authenticated user, never the client). Adapt them to the app instead of copying them verbatim.
+Start from `assets/client.js` (join, subscribe, publish with cleanup on failure, reconnecting and disconnected states) and `assets/token-endpoint.js` (token endpoint behind the app's auth; identity from the authenticated user, never the client). Adapt them to the app instead of copying them verbatim.
 
 Pitfalls:
 
@@ -148,7 +149,7 @@ Pitfalls:
 Verify first:
 
 1. Install with the project's package manager and run its build, tests, and lint. Fix errors before continuing.
-2. Re-run the scanner. `importing` must be empty and no `import` hit may remain. A `token` hit on the `"twilio"` package is allowed only if the plan keeps it for non-Video use. Every other remaining hit must be branding, docs, an out-of-scope item from the plan, or Vonage code that kept a Twilio-style name (`localParticipant`, `isSupported`, `session.connect(token, ...)`). The scanner skips comment lines, so `MIGRATION-GAP` comments do not show up.
+2. Re-run the scanner. `importing` must be empty and no `import` hit may remain. A `token` hit on the `"twilio"` package is allowed only if the plan keeps it for non-Video use. Every other remaining hit must be branding, docs, an out-of-scope item from the plan, or Vonage code that kept a Twilio-style name (`localParticipant`, `isSupported`, `session.connect(token, ...)`, the `'/token` route and the request to it, `participant.sid` / `participant.identity` on the app's own participant records, Vonage options named like Twilio ones such as `preferredVideoCodecs`), or `.stop()` on a native `MediaStreamTrack` (n/a). The scanner skips comment lines, so `MIGRATION-GAP` comments do not show up.
 3. If the user has set Vonage credentials, open two tabs in the same room and confirm both see and hear each other. Otherwise report the live call as unverified.
 
 Then fill in `references/report-template.md`, save it next to the plan (default `MIGRATION-REPORT.md`), and present it with the onboarding checklist.
