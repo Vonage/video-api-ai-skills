@@ -1,0 +1,27 @@
+skills/sdk/vonage-video/SKILL.md
+  s_c08018e994cc15::t_a7e47c0058922d 37-38
+skills/sdk/vonage-video-account-setup/SKILL.md
+  s_c08018e994cc15::t_c2abf6e27a2901 1-127,131-213
+  s_c08018e994cc15::t_1abbb621949e71 128-130
+  s_c08018e994cc15::t_904f32a37d9768 214-216
+README.md
+  s_c08018e994cc15::t_8c05fc03fb2944 35
+skills/sdk/README.md
+  s_c08018e994cc15::t_a541a81c096a6a 9-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ecfa895bb711b87b2f07cf1b81d5223d03666771",
+  "prompts": {},
+  "sessions": {
+    "s_c08018e994cc15": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_473deebe-9cba-4f43-a3c9-89ae8a44c375",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
