@@ -34,7 +34,8 @@ after the legacy platform.
 
 Before any client can join a session:
 
-1. A Vonage Application with the Video capability enabled, yielding an Application ID.
+1. A Vonage Application with the Video capability enabled, yielding an Application ID. If the
+   user has no account or application yet, follow the `vonage-video-account-setup` skill.
 2. A Session ID, created **server-side**. Clients cannot create sessions.
 3. A per-client Token, generated **server-side**, carrying the client's role and expiry.
 4. On device clients, camera and microphone permissions must be declared by the application
@@ -255,6 +256,9 @@ on the answer first.
 
 ## Related Skills
 
+- `vonage-video-account-setup` — creating the Vonage account, the Video application, and its
+  credentials before any code is written.
+  `npx skills add Vonage/video-api-ai-skills --skill vonage-video-account-setup`
 - `vonage-video-screenshare` — replacing the camera publisher with a screen source and
   restoring it afterwards.
   `npx skills add Vonage/vonage-skills --skill vonage-video-screenshare`
