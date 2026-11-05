@@ -35,6 +35,7 @@ For Kiro, pass `-a kiro-cli` to install into `.kiro/skills/`.
 | [`vonage-video-screenshare`](skills/sdk/vonage-video-screenshare/SKILL.md) | sdk | task | Screen publisher swap, capture configuration, restoring the camera |
 | [`vonage-video-signaling`](skills/sdk/vonage-video-signaling/SKILL.md) | sdk | task | In-session messaging, the echo rule, delivery during reconnection |
 | [`vonage-video-quality`](skills/sdk/vonage-video-quality/SKILL.md) | sdk | task | Media statistics, cumulative-counter deltas, stopping pollers on disconnect |
+| [`vonage-video-active-speaker`](skills/sdk/vonage-video-active-speaker/SKILL.md) | sdk | task | Active speaker from audio levels, smoothing and hold times, clearing speaker state |
 | [`twilio-to-vonage-video-web`](skills/migration/twilio-to-vonage-video-web/SKILL.md) | migration | workflow | Twilio Video web app → Vonage: detect, analyze, plan, approval, apply, report |
 
 **Planned:** Twilio → Vonage migration skills (`skills/migration/`) and VERA skills for web,

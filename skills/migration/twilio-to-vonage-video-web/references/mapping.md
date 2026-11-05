@@ -95,14 +95,14 @@ With `insertDefaultUI: false`, do not pass a target element. To show the same vi
 
 ## Twilio-only features
 
-Features whose Vonage counterpart works differently enough that the user decides, or that have no counterpart. For `decide` rows the plan offers two options: port to the Vonage concept in the row, or don't port (the default).
+Features whose Vonage counterpart works differently enough that the user decides, or that have no counterpart. For `decide` rows the plan offers two options: port to the Vonage concept in the row (with its recipe, if the row names one), or don't port (the default).
 
 | ID | Twilio feature | Scanner trigger | Vonage | Status | Recipe |
 |---|---|---|---|---|---|
 | `data-track` | DataTrack | `LocalDataTrack`, `dataTrack.send`, `on('message')` | `session.signal()` and the `signal` event. Messages go through the server, are size-limited, and are not a media track. | `recipe` | `data-messages` |
 | `participant-reconnecting` | Participant-level reconnection | `participantReconnecting`, `localParticipant.on('reconnecting')` | Subscriber `disconnected` / `connected`; session `sessionReconnecting` covers the local client only | `recipe` | `reconnection` |
 | `error-codes` | Twilio error codes | `TwilioError`, numeric `5xxxx` codes | Vonage errors have different names and codes. Rewrite error handling against the Vonage reference. | `recipe` | `event-handling` |
-| `dominant-speaker` | Dominant Speaker | `dominantSpeaker*` | Subscriber `audioLevelUpdated`. The app computes the active speaker. | `decide` | |
+| `dominant-speaker` | Dominant Speaker | `dominantSpeaker*` | Subscriber `audioLevelUpdated`. The app computes the active speaker on each client. | `decide` | `dominant-speaker` |
 | `network-quality` | Network Quality API | `networkQuality*` | Local: Publisher `networkConditionChanged`. Remote: Subscriber `qualityScoreChanged`, `networkConditionChanged`. Also `getStats()` and a pre-call network test. | `decide` | |
 | `bandwidth-profile` | Bandwidth Profile, track priority, switch-off, render hints | `bandwidthProfile`, `setPriority`, `switchOff`, `renderHint`, `contentPreferencesMode`, `clientTrackSwitchOffControl` | Subscriber `subscribeToVideo(false)`, `setPreferredResolution`, `setPreferredFrameRate`, `restrictFrameRate`; publisher `scalableVideo`, `setMaxVideoBitrate`, `setVideoBitratePreset` | `decide` | |
 | `codec-preferences` | Codec preferences and simulcast settings | `preferredVideoCodecs`, `preferredAudioCodecs` | Publisher `preferredVideoCodecs` (`vp8`, `vp9`, `h264`) and `scalableVideo`. There is no audio codec preference. | `decide` | |

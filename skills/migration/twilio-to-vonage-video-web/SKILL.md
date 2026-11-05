@@ -133,7 +133,7 @@ Port in the plan's Order of changes, which follows the steps below. For each Fil
 7. `attach` → the rendering pattern in `references/mapping.md`.
 8. `track-enable`, `track-stop`, `publish-track` → publisher controls.
 9. `disconnect` and `room-disconnected`.
-10. Open decisions: port the ones answered with the Vonage option; apply the MIGRATION-GAP rule to the rest and to every `none` row.
+10. Open decisions: port the ones answered with the Vonage option, using the row's recipe if it has one; apply the MIGRATION-GAP rule to the rest and to every `none` row.
 11. Remove remaining Twilio strings that affect behavior (env var names, error handling). Leave branding and docs for the report.
 
 Start from `assets/client.js` (join, subscribe, publish with cleanup on failure, reconnecting and disconnected states) and `assets/token-endpoint.js` (token endpoint behind the app's auth; identity from the authenticated user, never the client). Adapt them to the app instead of copying them verbatim.

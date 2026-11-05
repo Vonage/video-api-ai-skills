@@ -66,7 +66,7 @@ One entry per `decide` and unmapped hit, plus any other choice the user has to m
 
 ### D1: dominant-speaker (src/room.js:120)
 Question: Keep the active-speaker highlight?
-- A: Port. Compute the active speaker from `audioLevelUpdated` on each subscriber.
+- A: Port with `recipe-dominant-speaker.md`. Each client computes the active speaker from `audioLevelUpdated` on each subscriber, so participants can briefly disagree.
 - B (default): Don't port. Remove it, leave `MIGRATION-GAP(dominant-speaker)`, and show the local participant on the main stage.
 
 Answer:
