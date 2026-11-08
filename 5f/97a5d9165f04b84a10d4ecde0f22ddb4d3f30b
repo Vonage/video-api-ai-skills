@@ -1,0 +1,24 @@
+skills/migration/twilio-to-vonage-video-web/references/recipe-mute-unmute.md
+  s_9633f4d43a38c1::t_7250578d089092 145-151
+  s_9633f4d43a38c1::t_c42aa095df9ab0 198-200,207-262,264-284,291,298,312,317,325,332,334
+  s_9633f4d43a38c1::t_3c22452b33caa7 360
+  s_9633f4d43a38c1::t_562ae0fac4c553 377
+  s_9633f4d43a38c1::t_ba7c1baed4acc3 66,69-84
+  s_9633f4d43a38c1::t_347a429b42a32d 203-206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5f97a5d9165f04b84a10d4ecde0f22ddb4d3f30b",
+  "prompts": {},
+  "sessions": {
+    "s_9633f4d43a38c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d503715a-8aa3-4995-82de-cb5b0109de32",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
