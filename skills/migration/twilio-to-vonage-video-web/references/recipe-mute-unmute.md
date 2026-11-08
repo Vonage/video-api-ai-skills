@@ -63,9 +63,25 @@ function participantMutedOrUnmutedMedia(room, onMutedMedia, onUnmutedMedia) {
 }
 ```
 
-The buttons and the remote side, `examples/localmediacontrols/src/index.js`. `roomP1` publishes; `roomP2` is a second participant in the same page that only subscribes:
+Joining, the buttons, and the remote side, `examples/localmediacontrols/src/index.js` (inside its async IIFE). `roomP1` publishes the camera and microphone; `roomP2` is a second participant in the same page that only views:
 
 ```js
+// Get the credentials to connect to the Room.
+const credsP1 = await getRoomCredentials();
+const credsP2 = await getRoomCredentials();
+
+// Create room instance and name for participants to join.
+const roomP1 = await Video.connect(credsP1.token);
+
+// Set room name for participant 2 to join.
+roomName = roomP1.name;
+
+// Connecting remote participants.
+const roomP2 = await Video.connect(credsP2.token, {
+  name: roomName,
+  tracks: []
+});
+
 // Muting audio track and video tracks click handlers
 muteAudioBtn.onclick = () => {
   const mute = !muteAudioBtn.classList.contains('muted');
@@ -126,6 +142,13 @@ participantMutedOrUnmutedMedia(roomP2, track => {
       videoPreview.appendChild(track.attach());
     }
 });
+
+// Disconnect from the Room
+window.onbeforeunload = () => {
+  roomP1.disconnect();
+  roomP2.disconnect();
+  roomName = null;
+}
 ```
 
 ## After (Vonage)
@@ -172,75 +195,27 @@ function participantMutedOrUnmutedMedia(session, onMutedMedia, onUnmutedMedia) {
 }
 ```
 
-The buttons, `index.js`. They act on `publisherP1` once it is published, wait for the change, and keep the button in step when turning the camera back on fails:
+`index.js`, inside the same async IIFE. Twilio's demo joins one room twice from one page, but `OT.initSession()` returns the existing Session for a `sessionId`, so a page is one participant: each tab joins once, publishes, and shows the other participants. Open the page in a second tab with the same `?room=` to see the remote side. `getRoomCredentials(roomName)` is the port of `examples/util/getroomcredentials.js` in `recipe-screen-share.md`.
+
+The buttons act on `publisher` once it is published, wait for the change, and keep the button in step when turning the camera back on fails. The remote side is registered before `connect()`. The Subscriber's element plays audio and video, so it stays in the page; video is hidden instead of detached, and audio needs nothing:
 
 ```js
-// ...connect sessionP1, then initPublisher and publish publisherP1: recipe-publish-unpublish.md.
-// Keep both buttons disabled until that publish succeeds.
+// Keep both buttons disabled until the publish below succeeds.
+muteAudioBtn.disabled = true;
+muteVideoBtn.disabled = true;
 
-muteAudioBtn.onclick = async () => {
-  const mute = !muteAudioBtn.classList.contains('muted');
-  const activeIcon = document.getElementById('activeIcon');
-  const inactiveIcon = document.getElementById('inactiveIcon');
+// One participant per page: a second tab with the same ?room= is the remote participant.
+const params = new URLSearchParams(window.location.search);
+roomName = params.get('room') || `localmediacontrols-${Math.random().toString(36).slice(2, 10)}`;
+params.set('room', roomName);
+window.history.replaceState(null, '', `?${params}`);
 
-  if(mute) {
-    await muteYourAudio(publisherP1);
-    muteAudioBtn.classList.add('muted');
-    muteAudioBtn.innerText = 'Enable Audio';
-    activeIcon.id = 'inactiveIcon';
-    inactiveIcon.id = 'activeIcon';
+const creds = await getRoomCredentials(roomName);
+const session = OT.initSession(creds.applicationId, creds.sessionId);
 
-  } else {
-    await unmuteYourAudio(publisherP1);
-    muteAudioBtn.classList.remove('muted');
-    muteAudioBtn.innerText = 'Disable Audio';
-    activeIcon.id = 'inactiveIcon';
-    inactiveIcon.id = 'activeIcon';
-  }
-}
-
-muteVideoBtn.onclick = async () => {
-  const mute = !muteVideoBtn.classList.contains('muted');
-  // Turning video on reopens the camera, which takes a moment: ignore clicks until it is done.
-  muteVideoBtn.disabled = true;
-
-  if(mute) {
-    await muteYourVideo(publisherP1);
-    muteVideoBtn.classList.add('muted');
-    muteVideoBtn.innerText = 'Enable Video';
-  } else {
-    try {
-      await unmuteYourVideo(publisherP1);
-      muteVideoBtn.classList.remove('muted');
-      muteVideoBtn.innerText = 'Disable Video';
-    } catch (error) {
-      // The camera could not be reopened (OT_HARDWARE_UNAVAILABLE when another app holds it,
-      // OT_USER_MEDIA_ACCESS_DENIED, ...). Video is still off, but the Publisher is left asking
-      // for it: set it back to off, as the button still shows.
-      console.warn('Could not turn the camera on:', error.name);
-      await muteYourVideo(publisherP1);
-    }
-  }
-  muteVideoBtn.disabled = false;
-}
-
-sessionP1.on('sessionDisconnected', () => {
-  // The SDK destroys the Publisher, and the next call's Publisher starts unmuted.
-  // Reset the buttons to match, disabled until the next publish succeeds.
-  for (const button of [muteAudioBtn, muteVideoBtn]) {
-    button.disabled = true;
-    button.classList.remove('muted');
-  }
-  muteAudioBtn.innerText = 'Disable Audio';
-  muteVideoBtn.innerText = 'Disable Video';
-});
-```
-
-The remote side, registered before `sessionP2.connect()`. The Subscriber's element plays audio and video, so it stays in the page; video is hidden instead of detached, and audio needs nothing:
-
-```js
-sessionP2.on('streamCreated', ({ stream }) => {
-  const subscriber = sessionP2.subscribe(stream, undefined, { insertDefaultUI: false }, error => {
+// The remote side, registered before connect() so participants already in the room are shown.
+session.on('streamCreated', ({ stream }) => {
+  const subscriber = session.subscribe(stream, undefined, { insertDefaultUI: false }, error => {
     if (error) {
       console.warn('Could not subscribe:', error.message);
     }
@@ -267,14 +242,96 @@ sessionP2.on('streamCreated', ({ stream }) => {
 });
 
 // Twilio removed the muted track's element here. Use these callbacks for mute indicators only.
-participantMutedOrUnmutedMedia(sessionP2, kind => {
+participantMutedOrUnmutedMedia(session, kind => {
   videoPreview.classList.add(`${kind}-muted`);
 }, kind => {
   videoPreview.classList.remove(`${kind}-muted`);
 });
+
+session.on('sessionDisconnected', () => {
+  // The SDK destroys the Publisher, and the next call's Publisher starts unmuted.
+  // Reset the buttons to match, disabled until the next publish succeeds.
+  for (const button of [muteAudioBtn, muteVideoBtn]) {
+    button.disabled = true;
+    button.classList.remove('muted');
+  }
+  muteAudioBtn.innerText = 'Disable Audio';
+  muteVideoBtn.innerText = 'Disable Video';
+});
+
+await session.connect.promise(creds.token);
+
+// Disconnect from the Session
+window.onbeforeunload = () => {
+  session.disconnect();
+  roomName = null;
+}
+
+// Twilio's connect() published the camera and microphone (recipe-publish-unpublish.md).
+// The demo shows no self-view, so the Publisher's element is not added to the page.
+const publisher = OT.initPublisher(undefined, { insertDefaultUI: false });
+try {
+  await session.publish.promise(publisher);
+} catch (error) {
+  // Release the camera and microphone. This tab still sees and hears the others.
+  publisher.destroy();
+  console.warn('Could not publish:', error.name);
+  return;
+}
+muteAudioBtn.disabled = false;
+muteVideoBtn.disabled = false;
+
+// Muting audio track and video tracks click handlers
+muteAudioBtn.onclick = async () => {
+  const mute = !muteAudioBtn.classList.contains('muted');
+  const activeIcon = document.getElementById('activeIcon');
+  const inactiveIcon = document.getElementById('inactiveIcon');
+
+  if(mute) {
+    await muteYourAudio(publisher);
+    muteAudioBtn.classList.add('muted');
+    muteAudioBtn.innerText = 'Enable Audio';
+    activeIcon.id = 'inactiveIcon';
+    inactiveIcon.id = 'activeIcon';
+
+  } else {
+    await unmuteYourAudio(publisher);
+    muteAudioBtn.classList.remove('muted');
+    muteAudioBtn.innerText = 'Disable Audio';
+    activeIcon.id = 'inactiveIcon';
+    inactiveIcon.id = 'activeIcon';
+  }
+}
+
+muteVideoBtn.onclick = async () => {
+  const mute = !muteVideoBtn.classList.contains('muted');
+  // Turning video on reopens the camera, which takes a moment: ignore clicks until it is done.
+  muteVideoBtn.disabled = true;
+
+  if(mute) {
+    await muteYourVideo(publisher);
+    muteVideoBtn.classList.add('muted');
+    muteVideoBtn.innerText = 'Enable Video';
+  } else {
+    try {
+      await unmuteYourVideo(publisher);
+      muteVideoBtn.classList.remove('muted');
+      muteVideoBtn.innerText = 'Disable Video';
+    } catch (error) {
+      // The camera could not be reopened (OT_HARDWARE_UNAVAILABLE when another app holds it,
+      // OT_USER_MEDIA_ACCESS_DENIED, ...). Video is still off, but the Publisher is left asking
+      // for it: set it back to off, as the button still shows.
+      console.warn('Could not turn the camera on:', error.name);
+      await muteYourVideo(publisher);
+    }
+  }
+  muteVideoBtn.disabled = false;
+}
 ```
 
-The `audioPreview` container is no longer used. If the app also shows the stream on a main stage (`setMediaStream` in `recipe-subscribe.md`), hide that copy in the same `videoDisabled` / `videoEnabled` handlers.
+Elsewhere in the file, `require('twilio-video')` becomes `const OT = require('@vonage/client-sdk-video')` (`import`), and the `audioPreview` constant goes: that container is no longer used.
+
+If the app also shows the stream on a main stage (`setMediaStream` in `recipe-subscribe.md`), hide that copy in the same `videoDisabled` / `videoEnabled` handlers.
 
 General mapping for other apps:
 
@@ -300,6 +357,7 @@ General mapping for other apps:
 - **Your own stream state lags on unmute.** `publisher.stream.hasAudio` / `hasVideo` turn `false` as soon as you mute, but turn `true` only after the server confirms the unmute. Twilio's local `track.isEnabled` changes at once.
 - **Remote events come from the session.** Twilio fires `disabled` / `enabled` on each subscribed track. Vonage fires one session `streamPropertyChanged` for every stream in the session, subscribed or not, including your own. There is no Subscriber event for audio; for video, the Subscriber fires `videoDisabled` / `videoEnabled` with a `reason`.
 - **Video can stop without anyone muting.** A Subscriber fires `videoDisabled` with reason `'quality'` when the network drops video (audio fallback), and with `'subscribeToVideo'` when the app turns it off. `stream.hasVideo` stays `true` in those cases. Twilio reports these as track switch-off (`bandwidth-profile`), not as `disabled`.
+- **One Session per page.** Twilio's demo connects the page to one room twice, as a publisher and as a viewer. `OT.initSession()` returns the existing Session object for a `sessionId`, a second `connect()` on it only logs `Cannot connect, the session is already connecting` (its promise never settles), and session `streamCreated` never fires for your own streams. The port runs one participant per tab. Apps with one participant per page need no change.
 - **Vonage can mute you remotely.** A client whose token has the `moderator` role can call `session.forceMuteStream()` or `forceMuteAll()`. The muted Publisher fires `muteForced` and stops sending audio. Twilio Video has no client-side equivalent. The token endpoint in `assets/token-endpoint.js` issues `publisher` tokens, which cannot force-mute.
 
 ## Pitfalls
@@ -316,7 +374,7 @@ General mapping for other apps:
 
 ## Check it works
 
-1. Open two browsers in the same room. Mute audio in A. B hears nothing, and B's container gets the `audio-muted` class. A's microphone indicator stays on. Unmute: B hears A again.
+1. Open the page in tab A, then open the same URL, including `?room=`, in tab B (or another browser). Each tab shows the other in RemoteParticipant View. Mute audio in A. B hears nothing, and B's container gets the `audio-muted` class. A's microphone indicator stays on. Unmute: B hears A again.
 2. Disable video in A. A's camera light turns off, and B's tile for A hides its video while A's audio continues. Enable video: the camera light comes on, and B sees A's video again.
 3. Disable video in A, open the camera in another app (or unplug it), then click Enable Video in A. A logs `Could not turn the camera on`, the button still says Enable Video, and B still sees A's video as off.
 4. With A's video off, join from B. B's tile for A starts hidden, and B hears A.
