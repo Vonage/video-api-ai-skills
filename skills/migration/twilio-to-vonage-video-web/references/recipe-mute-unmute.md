@@ -153,7 +153,13 @@ window.onbeforeunload = () => {
 
 ## After (Vonage)
 
-`helpers.js`. Muting is a Publisher call per kind instead of a loop over tracks, and it returns a Promise because turning the camera back on can fail. Remote changes come from the session:
+`helpers.js`. Muting is a Publisher call per kind instead of a loop over tracks, and it returns a Promise. It does not throw; the Promise rejects when:
+
+- **Audio, either way:** the Publisher is not published (before `session.publish` succeeds, or after it is unpublished, destroyed, or the session disconnects): `Cannot publish audio before publishing to a session`.
+- **Video on:** the camera cannot be reopened: `OT_HARDWARE_UNAVAILABLE` (another app holds it), `OT_USER_MEDIA_ACCESS_DENIED`, `OT_NO_DEVICES_FOUND` (camera unplugged).
+- **Video, either way:** the Publisher has no video source (`videoSource: null`): `OT_NOT_SUPPORTED`.
+
+Remote changes come from the session:
 
 ```js
 function muteOrUnmuteYourMedia(publisher, kind, action) {
@@ -281,51 +287,66 @@ try {
 muteAudioBtn.disabled = false;
 muteVideoBtn.disabled = false;
 
-// Muting audio track and video tracks click handlers
+// Muting audio track and video tracks click handlers.
+// Both ignore clicks while a change runs, and re-enable only if still published:
+// sessionDisconnected may have disabled the button in the meantime.
 muteAudioBtn.onclick = async () => {
   const mute = !muteAudioBtn.classList.contains('muted');
   const activeIcon = document.getElementById('activeIcon');
   const inactiveIcon = document.getElementById('inactiveIcon');
+  muteAudioBtn.disabled = true;
 
-  if(mute) {
-    await muteYourAudio(publisher);
-    muteAudioBtn.classList.add('muted');
-    muteAudioBtn.innerText = 'Enable Audio';
-    activeIcon.id = 'inactiveIcon';
-    inactiveIcon.id = 'activeIcon';
+  try {
+    if(mute) {
+      await muteYourAudio(publisher);
+      muteAudioBtn.classList.add('muted');
+      muteAudioBtn.innerText = 'Enable Audio';
+      activeIcon.id = 'inactiveIcon';
+      inactiveIcon.id = 'activeIcon';
 
-  } else {
-    await unmuteYourAudio(publisher);
-    muteAudioBtn.classList.remove('muted');
-    muteAudioBtn.innerText = 'Disable Audio';
-    activeIcon.id = 'inactiveIcon';
-    inactiveIcon.id = 'activeIcon';
+    } else {
+      await unmuteYourAudio(publisher);
+      muteAudioBtn.classList.remove('muted');
+      muteAudioBtn.innerText = 'Disable Audio';
+      activeIcon.id = 'inactiveIcon';
+      inactiveIcon.id = 'activeIcon';
+    }
+  } catch (error) {
+    // Only when the Publisher is no longer published. The button keeps its state.
+    console.warn('Could not change the microphone:', error.message);
+  } finally {
+    muteAudioBtn.disabled = !publisher.session;
   }
 }
 
 muteVideoBtn.onclick = async () => {
   const mute = !muteVideoBtn.classList.contains('muted');
-  // Turning video on reopens the camera, which takes a moment: ignore clicks until it is done.
+  // Turning video on reopens the camera, which takes a moment.
   muteVideoBtn.disabled = true;
 
-  if(mute) {
-    await muteYourVideo(publisher);
-    muteVideoBtn.classList.add('muted');
-    muteVideoBtn.innerText = 'Enable Video';
-  } else {
-    try {
-      await unmuteYourVideo(publisher);
-      muteVideoBtn.classList.remove('muted');
-      muteVideoBtn.innerText = 'Disable Video';
-    } catch (error) {
-      // The camera could not be reopened (OT_HARDWARE_UNAVAILABLE when another app holds it,
-      // OT_USER_MEDIA_ACCESS_DENIED, ...). Video is still off, but the Publisher is left asking
-      // for it: set it back to off, as the button still shows.
-      console.warn('Could not turn the camera on:', error.name);
+  try {
+    if(mute) {
       await muteYourVideo(publisher);
+      muteVideoBtn.classList.add('muted');
+      muteVideoBtn.innerText = 'Enable Video';
+    } else {
+      try {
+        await unmuteYourVideo(publisher);
+        muteVideoBtn.classList.remove('muted');
+        muteVideoBtn.innerText = 'Disable Video';
+      } catch (error) {
+        // The camera could not be reopened (OT_HARDWARE_UNAVAILABLE when another app holds it,
+        // OT_USER_MEDIA_ACCESS_DENIED, OT_NO_DEVICES_FOUND, ...). Video is still off, but the
+        // Publisher is left asking for it: set it back to off, as the button still shows.
+        console.warn('Could not turn the camera on:', error.name);
+        await muteYourVideo(publisher);
+      }
     }
+  } catch (error) {
+    console.warn('Could not change the camera:', error.name);
+  } finally {
+    muteVideoBtn.disabled = !publisher.session;
   }
-  muteVideoBtn.disabled = false;
 }
 ```
 
@@ -353,7 +374,7 @@ General mapping for other apps:
 - **Mute is a Publisher property.** Twilio disables each local track. A Vonage Publisher sends one stream, and `publishAudio` / `publishVideo` turn its audio or video on and off. The stream stays published; other participants get `streamPropertyChanged`, not `streamDestroyed`.
 - **Turning video off releases the camera.** For a camera source, `publishVideo(false)` stops the camera track (the camera light goes off) and sends blank frames. `publishVideo(true)` asks for the camera again: it takes a moment and can fail, for example with `OT_HARDWARE_UNAVAILABLE` when another app now holds the camera. Twilio's `disable()` keeps the camera open, and `enable()` is instant. A Publisher whose `videoSource` is a `MediaStreamTrack` is only disabled; that source keeps running.
 - **Muting audio keeps the microphone open.** `publishAudio(false)` disables the microphone track, as Twilio's `disable()` does. The browser's microphone indicator stays on.
-- **The `.promise` forms need a published Publisher.** `publishAudio.promise()` rejects with `Cannot publish audio before publishing to a session`. Before publishing, use the synchronous calls or the `publishAudio` / `publishVideo` options of `OT.initPublisher`.
+- **`publishAudio.promise()` needs a published Publisher.** It rejects with `Cannot publish audio before publishing to a session`. `publishVideo.promise()` does not check, and before publishing it changes only local capture. Before publishing, use the synchronous calls or the `publishAudio` / `publishVideo` options of `OT.initPublisher`.
 - **Your own stream state lags on unmute.** `publisher.stream.hasAudio` / `hasVideo` turn `false` as soon as you mute, but turn `true` only after the server confirms the unmute. Twilio's local `track.isEnabled` changes at once.
 - **Remote events come from the session.** Twilio fires `disabled` / `enabled` on each subscribed track. Vonage fires one session `streamPropertyChanged` for every stream in the session, subscribed or not, including your own. There is no Subscriber event for audio; for video, the Subscriber fires `videoDisabled` / `videoEnabled` with a `reason`.
 - **Video can stop without anyone muting.** A Subscriber fires `videoDisabled` with reason `'quality'` when the network drops video (audio fallback), and with `'subscribeToVideo'` when the app turns it off. `stream.hasVideo` stays `true` in those cases. Twilio reports these as track switch-off (`bandwidth-profile`), not as `disabled`.
@@ -367,7 +388,7 @@ General mapping for other apps:
 - **Treating your own stream as remote.** Session `streamPropertyChanged` includes your own stream. Skip it, or a "participant muted" indicator lights up for yourself.
 - **Not awaiting `publishVideo(true)`.** Flipping the button before the camera reopens shows video as on when it may fail. Disable the button while it runs. On failure, video stays off but the Publisher still has video requested; call `publishVideo(false)` so it matches the button again.
 - **Rendering from `publisher.stream` right after unmuting.** It still says `false` until the server confirms. Use the result of the call.
-- **Mute controls before publishing.** With no published Publisher, the `.promise` calls reject, and the synchronous calls change only local capture. Keep the controls disabled until `session.publish` succeeds.
+- **Mute controls before publishing.** With no published Publisher, `publishAudio.promise` rejects, and the other calls change only local capture. Keep the controls disabled until `session.publish` succeeds.
 - **Carrying mute state into the next call.** The Publisher is destroyed on `sessionDisconnected`, and a new one starts unmuted unless `initPublisher` options say otherwise. Reset the buttons when the call ends, or pass the saved state to the next `initPublisher` on purpose.
 - **Unpublishing to mute.** `session.unpublish(publisher)` or `publisher.destroy()` ends the stream for both audio and video, and other participants get `streamDestroyed`. Use `publishAudio(false)` / `publishVideo(false)`.
 - **Ignoring `muteForced`.** If any client gets a `moderator` token, listen for the Publisher's `muteForced` and show the microphone as muted. Otherwise the button says unmuted while no audio is sent.
