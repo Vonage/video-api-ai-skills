@@ -1,0 +1,14 @@
+skills/migration/twilio-to-vonage-video-web/references/recipe-screen-share.md
+  h_4202290f411bdc 1-423
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fa748fae01e78db9cde22bcee1c4367fbcf26d4c",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
