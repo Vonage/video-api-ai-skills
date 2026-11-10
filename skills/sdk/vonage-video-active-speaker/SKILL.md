@@ -2,7 +2,7 @@
 name: vonage-video-active-speaker
 description: Covers active speaker detection in Vonage Video — deriving the current speaker from per-subscriber audio levels, smoothing and hold times that stop the layout flickering, and clearing speaker state when streams end or the session disconnects. Use when adding an active speaker layout, a speaker highlight, or speaker-first tile ordering to a Vonage Video application.
 metadata:
-  author: vonage-devrel
+  author: vonage
   version: "0.1.0"
   product: video
   docs: https://developer.vonage.com/en/video/guides/ui-customization/general-customization
