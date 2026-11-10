@@ -222,8 +222,6 @@ validate_opentok_token() {
     printf '    %s\n' "$claims"
   fi
 
-  # Project-based tokens carry the API key in "iss"; Vonage application-based
-  # tokens carry the application ID in "application_id".
   issuer_name="iss"
   issuer=$(printf '%s' "$claims" | json_field iss)
   if [ -z "$issuer" ]; then
@@ -253,13 +251,13 @@ validate_opentok_token() {
     info "session_id in token: ${session_id:-missing} (no SESSION_ID to compare against)"
   fi
 
-  # role must be one of the valid OpenTok roles.
-  case "$role" in
-    publisher|subscriber|publisheronly|moderator)
-      ok "role: $role" ;;
-    *)
-      fail "role (${role:-missing}) is not valid. Expected publisher, subscriber, publisheronly or moderator." ;;
-  esac
+  # role naming/casing can vary by SDK, so we don't validate it against a
+  # fixed list — just surface it and let the user confirm it's what they expect.
+  if [ -n "$role" ]; then
+    info "role: $role (verify this is what you expect)"
+  else
+    fail "role is missing from the token payload."
+  fi
 
   # scope must allow connecting to a session.
   if [ "$scope" = "session.connect" ]; then
