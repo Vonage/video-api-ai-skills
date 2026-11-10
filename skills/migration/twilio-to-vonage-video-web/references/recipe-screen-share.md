@@ -339,9 +339,9 @@ const remoteScreenPreview = document.querySelector('video.remote-screenpreview')
   stopScreenCapture.onclick = stopScreenSharing;
 
   // Disconnect from the Session on page unload.
-  window.onbeforeunload = function() {
+  window.addEventListener('beforeunload', () => {
     session.disconnect();
-  };
+  });
 }());
 
 function toggleButtons() {
