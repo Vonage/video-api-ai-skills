@@ -1,0 +1,19 @@
+skills/sdk/vonage-video-active-speaker/SKILL.md
+  s_6c8fd2fa05db7c::t_8e485cb8f236e8 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "892b175d4552060d3c2db72b2510ed73a50ddcad",
+  "prompts": {},
+  "sessions": {
+    "s_6c8fd2fa05db7c": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_34ef997b-5b54-41cc-94d9-d056463831d8",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
