@@ -11,6 +11,7 @@ reads [Agent Skills](https://agentskills.io).
 skills/
   sdk/        # general Vonage Video SDK usage
   migration/  # moving from other providers (e.g. Twilio) to Vonage
+  credentials/ # API credentials related (e.g. validating API key/secret)
 ```
 
 Each skill is a folder with a `SKILL.md`. Skill names must be unique across all groups, because
