@@ -219,12 +219,11 @@ async function joinRoom({ applicationId, sessionId, token, identity }, connectOp
   });
 
   return new Promise((resolve, reject) => {
-    window.onbeforeunload = () => {
-      session.disconnect();
-    };
+    const onBeforeUnload = () => session.disconnect();
+    window.addEventListener('beforeunload', onBeforeUnload);
 
     session.once('sessionDisconnected', event => {
-      window.onbeforeunload = null;
+      window.removeEventListener('beforeunload', onBeforeUnload);
 
       // The SDK has already destroyed the Publisher (releasing the camera and microphone)
       // and every Subscriber (removing their video elements). Clean up the app's own UI.
