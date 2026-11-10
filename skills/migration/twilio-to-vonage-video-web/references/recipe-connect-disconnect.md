@@ -202,12 +202,31 @@ const DISCONNECT_MESSAGES = {
 async function joinRoom({ applicationId, sessionId, token, identity }, connectOptions) {
   OT.setLogLevel(OT.DEBUG);
 
+  // OT.initSession() returns the same Session object for a sessionId every time, also after it
+  // disconnected, and the Session keeps every handler added to it. Joining the same room again
+  // in this page would add a second set, and every event would be handled twice. So this call's
+  // handlers go in one object that is removed when the call ends or fails to start.
   const session = OT.initSession(applicationId, sessionId);
+  const sessionHandlers = {
+    // Session handlers for this call: recipe-subscribe.md, recipe-event-handling.md.
+    // Added before connect(): the events for participants and streams already in the
+    // room fire right after connecting.
+  };
+  const removeSessionHandlers = () => {
+    session.off(sessionHandlers);
+    session.off('sessionDisconnected', removeSessionHandlers);
+  };
+  session.on(sessionHandlers);
+  // Every end of the call, including a disconnect before the teardown below is registered
+  // (a failed publish in recipe-publish-unpublish.md).
+  session.on('sessionDisconnected', removeSessionHandlers);
 
-  // Add session handlers before connect(). The events for participants and streams already
-  // in the room fire right after connecting. Handlers: recipe-subscribe.md, recipe-event-handling.md.
-
-  await session.connect.promise(token);
+  try {
+    await session.connect.promise(token);
+  } catch (error) {
+    removeSessionHandlers();
+    throw error;
+  }
   window.room = session;
 
   // Publish local media here: recipe-publish-unpublish.md.
@@ -283,7 +302,9 @@ Where code reads `room.state` outside these handlers, keep the last value passed
 - **In-memory room map in production.** A restart or a second server process creates a new session for a room that people are already in. Record the storage choice under Token server in the plan.
 - **Reading the token as text.** The endpoint now returns JSON. `response.text()` passes the whole JSON string to `session.connect()`, which fails with an authentication error.
 - **Adding handlers after connect.** Porting the Twilio order (`connect`, then `room.on(...)`) can miss the participants and streams that were already in the room, depending on timing. Register them right after `OT.initSession()`.
-- **Joining twice with one Session.** `session.connect()` on a connected or connecting Session only logs a warning. The quickstart calls `joinRoom()` again after each call, so it must call `OT.initSession()` each time, as above.
+- **Joining twice with one Session.** `session.connect()` on a connected or connecting Session only logs a warning. The quickstart calls `joinRoom()` again after each call, which connects the same Session object again: it works once the previous call has disconnected.
+- **Handlers piling up across calls.** `OT.initSession()` does not create a new Session for a `sessionId` it has seen: it returns the cached one, with the handlers from earlier calls still attached (`disconnect()` does not remove them). Rejoining the same room in the same page then handles every `streamCreated`, `signal`, and so on twice: two Subscribers per stream, duplicate tiles and messages. Remove the call's handlers when it ends, as above with `sessionHandlers`, including when connecting fails. `once()` handlers that already fired need nothing. Pages that join only once per load are not affected.
+- **App state outliving the call.** The same applies to the app's own records keyed by `connectionId` (participant maps, tiles). A participant who stayed in the room keeps their `connectionId` while you leave and rejoin, so a record left from the last call is found again, but its element is gone. Clear these records when the call ends.
 - **Treating every disconnect as an error.** `clientDisconnected` is the user leaving. Rejecting on it shows an error after every Leave click.
 - **Using Publishers and Subscribers after `sessionDisconnected`.** They are already destroyed. Drop references to them; don't call `destroy()` or `unpublish()` on them again.
 - **Leftover duration semantics.** `expireTime: MAX_ALLOWED_SESSION_DURATION` (no `Date.now()`) is a time in 1970, and every connect fails.
@@ -297,6 +318,6 @@ Where code reads `room.state` outside these handlers, keep the last value passed
 2. Open the app and join `demo`. There are no console errors, and `window.room.connection.connectionId` is set.
 3. Join `demo` from a second browser or profile. `window.room.sessionId` is the same in both. Once `recipe-publish-unpublish.md` and `recipe-subscribe.md` are applied, each side also sees and hears the other.
 4. Click Leave. The room selection modal reappears without an error, `window.room` is `null`, and the camera light turns off.
-5. Join again in the same tab. It connects (a fresh Session each time).
+5. Join again in the same tab, in the same room, while the second browser stays in it. It connects, and the second browser's video appears once (one tile, not two). Leave and rejoin a few more times: still one tile each time.
 6. In DevTools, set Network to Offline for a few seconds, then Online. The UI shows reconnecting, then connected. Then stay offline until reconnection fails: the call ends and the modal shows the `networkDisconnected` message.
 7. Re-run `detect.mjs`. No `connect`, `disconnect`, `room-disconnected`, `room-reconnecting`, or `room-state` hits remain in the ported files, and the only `token` hits are the `'/token` route on the server and the client's request to it. `session.connect(token, …)` also still matches `connect`. All of these are Vonage code; list them as allowed in the plan's Verification plan.

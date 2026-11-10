@@ -147,34 +147,38 @@ function setActiveParticipant(participant) {
 }
 ```
 
-Subscribe in the session handlers, registered right after `OT.initSession()` and before `session.connect()`:
+Subscribe in the session handlers. They go in `sessionHandlers` in `joinRoom` (`recipe-connect-disconnect.md`), which adds them right after `OT.initSession()`, before `session.connect()`, and removes them when the call ends:
 
 ```js
-session.on('streamCreated', ({ stream }) => {
-  const participant = participantFor(stream.connection);
-  // Keep subscribe synchronous: its promise form resolves only once subscribing completes,
-  // which can be after videoElementCreated has fired.
-  const subscriber = session.subscribe(stream, undefined, { insertDefaultUI: false }, error => {
-    if (error) {
-      console.warn(`Could not subscribe to ${participant.identity}:`, error.message);
-    }
-  });
-  subscriber.on('videoElementCreated', ({ element }) => {
-    $(`div#${participant.sid}`, $participants).append(element);
-  });
-  subscriber.on('mediaStreamAvailable', ({ mediaStream }) => {
-    setMediaStream(participant, mediaStream);
-  });
-});
+const sessionHandlers = {
+  streamCreated: ({ stream }) => {
+    const participant = participantFor(stream.connection);
+    // Keep subscribe synchronous: its promise form resolves only once subscribing completes,
+    // which can be after videoElementCreated has fired.
+    const subscriber = session.subscribe(stream, undefined, { insertDefaultUI: false }, error => {
+      if (error) {
+        console.warn(`Could not subscribe to ${participant.identity}:`, error.message);
+      }
+    });
+    subscriber.on('videoElementCreated', ({ element }) => {
+      $(`div#${participant.sid}`, $participants).append(element);
+    });
+    subscriber.on('mediaStreamAvailable', ({ mediaStream }) => {
+      setMediaStream(participant, mediaStream);
+    });
+  },
 
-session.on('streamDestroyed', ({ stream }) => {
-  // The SDK destroys the Subscriber and removes its element. Clear the main stage copy.
-  const participant = participants.get(stream.connection.connectionId);
-  if (participant) {
-    setMediaStream(participant, null);
+  streamDestroyed: ({ stream }) => {
+    // The SDK destroys the Subscriber and removes its element. Clear the main stage copy.
+    const participant = participants.get(stream.connection.connectionId);
+    if (participant) {
+      setMediaStream(participant, null);
+    }
   }
-});
+};
 ```
+
+When the call ends, clear the records with the containers: add `participants.clear();` next to `$participants.empty();` in the `sessionDisconnected` handler (`recipe-connect-disconnect.md`) and in the failed-publish path (`recipe-publish-unpublish.md`). Otherwise, after leaving and rejoining the same room, a participant who stayed keeps their `connectionId`, `participantFor` returns the old record without creating a container, and their video has nowhere to go.
 
 `trackPublished`, `attachTrack`, and `detachTrack` are deleted: `streamCreated` replaces the first, `videoElementCreated` the second, and the SDK's own cleanup the third. `participantConnected` keeps only its container setup, which `participantFor` now does.
 
@@ -208,6 +212,8 @@ General mapping for other apps:
 ## Pitfalls
 
 - **Registering `streamCreated` after connect.** Streams already in the room can be missed. Register it right after `OT.initSession()`.
+- **Registering `streamCreated` again on every join.** `OT.initSession()` returns the same Session for a room, with the last call's handlers still attached, so a second `session.on('streamCreated', …)` subscribes to every stream twice. Use `sessionHandlers`, which `recipe-connect-disconnect.md` removes when the call ends.
+- **Keeping participant records across calls.** Clear `participants` with `$participants.empty()`, or a participant who stayed in the room gets no tile after you rejoin.
 - **Reusing the app's muted `<video>`.** Copying the Subscriber's stream into the old `<video autoplay muted>` element plays no audio, and the SDK's own element is never shown. Append the SDK's element, and use `srcObject` copies only for extra, muted views.
 - **Passing a target with `insertDefaultUI: false`.** Pass `undefined` as the target and place the element in `videoElementCreated`.
 - **Raw IDs in selectors.** A `connectionId` can start with a digit, which breaks `div#${id}`. Prefix it (`p-${connectionId}`).
@@ -222,5 +228,6 @@ General mapping for other apps:
 2. Join a room where someone is already publishing. Their video appears without them doing anything (existing streams arrive as `streamCreated`).
 3. Click the other participant's thumbnail. Their video shows on the main stage, and their audio does not play twice.
 4. Join from a third browser, then close it. Its video disappears from the other two, and if it was on the main stage, the main stage clears. (Its empty container stays until `recipe-event-handling.md` handles `connectionDestroyed`.)
-5. Neither browser logs a warning from the `subscribe` callback.
-6. Re-run `detect.mjs`. No `track-subscribed`, `track-unsubscribed`, `attach`, `participant-tracks`, `publication`, `track-kind`, or `track-started` hits remain in the ported files.
+5. In the first browser, leave and join the same room again while the second stays. The second browser's video appears once, in one thumbnail, and its audio plays once. Repeat: still one each time.
+6. Neither browser logs a warning from the `subscribe` callback.
+7. Re-run `detect.mjs`. No `track-subscribed`, `track-unsubscribed`, `attach`, `participant-tracks`, `publication`, `track-kind`, or `track-started` hits remain in the ported files.
