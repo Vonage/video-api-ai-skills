@@ -11,7 +11,6 @@ reads [Agent Skills](https://agentskills.io).
 skills/
   sdk/        # general Vonage Video SDK usage
   migration/  # moving from other providers (e.g. Twilio) to Vonage
-  vera/       # working with the VERA reference apps (web, Android, iOS)
 ```
 
 Each skill is a folder with a `SKILL.md`. Skill names must be unique across all groups, because
@@ -37,6 +36,5 @@ For Kiro, pass `-a kiro-cli` to install into `.kiro/skills/`.
 | [`vonage-video-quality`](skills/sdk/vonage-video-quality/SKILL.md) | sdk | task | Media statistics, cumulative-counter deltas, stopping pollers on disconnect |
 | [`twilio-to-vonage-video-web`](skills/migration/twilio-to-vonage-video-web/SKILL.md) | migration | workflow | Twilio Video web app → Vonage: detect, analyze, plan, approval, apply, report |
 
-**Planned:** Twilio → Vonage migration skills (`skills/migration/`) and VERA skills for web,
-Android and iOS (`skills/vera/`).
+**Planned:** Twilio → Vonage migration skills (`skills/migration/`).
 
