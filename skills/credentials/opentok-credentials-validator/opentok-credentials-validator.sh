@@ -87,6 +87,19 @@ json_field() {
   sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" | head -n1
 }
 
+json_number() {
+  sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p" | head -n1
+}
+
+# Decode a Base64URL string (as used in JWT parts) to plain text.
+b64url_decode() { # $1=base64url string
+  local s pad
+  s=$(printf '%s' "$1" | tr '_-' '/+')
+  pad=$(( (4 - ${#s} % 4) % 4 ))
+  s="${s}$(printf '%*s' "$pad" '' | tr ' ' '=')"
+  printf '%s' "$s" | base64 -d 2>/dev/null
+}
+
 show_response() { # $1=status $2=body
   [ "$VERBOSE" = "1" ] || return 0
   printf '  HTTP %s\n  %s\n' "${1:-?}" "$2"
@@ -187,29 +200,46 @@ validate_opentok_token() {
 
   info "Step 3 — decoding OpenTok token locally"
 
-  # Strip the T1== prefix, base64-decode the payload, split on '&'
-  # so each field appears on its own line.
-  local decoded partner_id session_id role expire_time now
-  decoded=$(printf '%s' "${OPENTOK_TOKEN#T1==}" | base64 -d 2>/dev/null | tr '&' '\n')
-  if [ -z "$decoded" ]; then
-    fail "Could not decode the OpenTok token. Make sure it starts with 'T1==' and has not been truncated or URL-encoded."
-    return
-  fi
+  # An OpenTok token is a JWT: header.payload.signature (Base64URL-encoded parts).
+  # Decode the payload (second part) to read the claims.
+  local claims issuer issuer_name session_id role scope expire_time now
+  case "$OPENTOK_TOKEN" in
+    *.*.*) ;;
+    *)
+      fail "The OpenTok token is not a JWT (expected three dot-separated parts). It may be truncated, URL-encoded, or a legacy 'T1==' token. Regenerate it server-side."
+      return ;;
+  esac
+
+  claims=$(b64url_decode "$(printf '%s' "$OPENTOK_TOKEN" | cut -d. -f2)")
+  case "$claims" in
+    "{"*) ;;
+    *)
+      fail "Could not decode the OpenTok token payload. Make sure the token has not been truncated or URL-encoded."
+      return ;;
+  esac
   if [ "$VERBOSE" = "1" ]; then
     printf '  Decoded payload:\n'
-    printf '%s\n' "$decoded" | sed 's/^/    /'
+    printf '    %s\n' "$claims"
   fi
 
-  partner_id=$(printf  '%s' "$decoded" | grep '^partner_id='  | cut -d= -f2)
-  session_id=$(printf  '%s' "$decoded" | grep '^session_id='  | cut -d= -f2)
-  role=$(printf        '%s' "$decoded" | grep '^role='        | cut -d= -f2)
-  expire_time=$(printf '%s' "$decoded" | grep '^expire_time=' | cut -d= -f2)
+  # Project-based tokens carry the API key in "iss"; Vonage application-based
+  # tokens carry the application ID in "application_id".
+  issuer_name="iss"
+  issuer=$(printf '%s' "$claims" | json_field iss)
+  if [ -z "$issuer" ]; then
+    issuer_name="application_id"
+    issuer=$(printf '%s' "$claims" | json_field application_id)
+  fi
+  session_id=$(printf  '%s' "$claims" | json_field session_id)
+  role=$(printf        '%s' "$claims" | json_field role)
+  scope=$(printf       '%s' "$claims" | json_field scope)
+  expire_time=$(printf '%s' "$claims" | json_number exp)
 
-  # partner_id must match the API key we are using.
-  if [ -n "$partner_id" ] && [ "$partner_id" = "$API_KEY" ]; then
-    ok "partner_id matches API_KEY ($API_KEY)"
+  # iss / application_id must match the API key we are using.
+  if [ -n "$issuer" ] && [ "$issuer" = "$API_KEY" ]; then
+    ok "$issuer_name matches API_KEY ($API_KEY)"
   else
-    fail "partner_id (${partner_id:-missing}) does not match API_KEY ($API_KEY). Token was generated for a different project."
+    fail "iss/application_id (${issuer:-missing}) does not match API_KEY ($API_KEY). Token was generated for a different project or application."
   fi
 
   # session_id in the token must match the session we are testing (if we know one).
@@ -223,13 +253,25 @@ validate_opentok_token() {
     info "session_id in token: ${session_id:-missing} (no SESSION_ID to compare against)"
   fi
 
-  # role is informational — publisher, subscriber, or moderator.
-  info "role: ${role:-missing}"
+  # role must be one of the valid OpenTok roles.
+  case "$role" in
+    publisher|subscriber|publisheronly|moderator)
+      ok "role: $role" ;;
+    *)
+      fail "role (${role:-missing}) is not valid. Expected publisher, subscriber, publisheronly or moderator." ;;
+  esac
 
-  # expire_time must be in the future.
+  # scope must allow connecting to a session.
+  if [ "$scope" = "session.connect" ]; then
+    ok "scope: session.connect"
+  else
+    fail "scope (${scope:-missing}) is not 'session.connect'."
+  fi
+
+  # exp must be in the future.
   now=$(date +%s)
   if [ -z "$expire_time" ]; then
-    fail "expire_time is missing from the token payload."
+    fail "exp is missing from the token payload."
   elif [ "$expire_time" -gt "$now" ]; then
     ok "Token has not expired (expires at $expire_time, now $now)"
   else
