@@ -1,0 +1,16 @@
+README.md
+  h_6c0124248e0f80 14
+skills/credentials/opentok-credentials-validator/opentok-credentials-validator.sh
+  h_6c0124248e0f80 1-249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4eee3daf4ca03f9f91404f21f2abbcf005c4e9a2",
+  "prompts": {},
+  "humans": {
+    "h_6c0124248e0f80": {
+      "author": "Anna Tsolakou <anna.tsolakou@vonage.com>"
+    }
+  }
+}
