@@ -1,0 +1,23 @@
+skills/credentials/opentok-credentials-validator/opentok-credentials-validator.sh
+  s_ebe9f877e4fecb::t_1ec6dd603953bb 207
+  s_ebe9f877e4fecb::t_ebf719490c1ca1 111-112,279
+  s_ebe9f877e4fecb::t_9a8899363f3b4c 237
+  s_ebe9f877e4fecb::t_7d6bf685373bfb 278
+  s_ebe9f877e4fecb::t_ff5acae1516828 280
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f999600601e5f3a67dec82ad9afbef8339a6ee5e",
+  "prompts": {},
+  "sessions": {
+    "s_ebe9f877e4fecb": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_03f5eff0-f5b3-4cc6-bcd3-f25a781d3fdb",
+        "model": "auto"
+      },
+      "human_author": "Anna Tsolakou <anna.tsolakou@vonage.com>"
+    }
+  }
+}
