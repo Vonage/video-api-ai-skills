@@ -108,6 +108,8 @@ show_response() { # $1=status $2=body
 generate_jwt() {
   require API_KEY API_SECRET
   local now exp header payload unsigned sig
+  # This JWT authenticates server-to-server REST calls (X-OPENTOK-AUTH) and it
+  # intentionally omits sub/acl claims.
   now=$(date +%s)
   exp=$(( now + JWT_TTL_SECONDS ))
   header=$(printf '%s' '{"alg":"HS256","typ":"JWT"}' | b64url)
@@ -202,7 +204,7 @@ validate_opentok_token() {
 
   # An OpenTok token is a JWT: header.payload.signature (Base64URL-encoded parts).
   # Decode the payload (second part) to read the claims.
-  local claims issuer issuer_name session_id role scope expire_time now
+  local claims issuer issuer_name session_id role scope expire_time issued_at now
   case "$OPENTOK_TOKEN" in
     *.*.*) ;;
     *)
@@ -232,6 +234,7 @@ validate_opentok_token() {
   role=$(printf        '%s' "$claims" | json_field role)
   scope=$(printf       '%s' "$claims" | json_field scope)
   expire_time=$(printf '%s' "$claims" | json_number exp)
+  issued_at=$(printf '%s' "$claims" | json_number iat)
 
   # iss / application_id must match the API key we are using.
   if [ -n "$issuer" ] && [ "$issuer" = "$API_KEY" ]; then
@@ -272,6 +275,9 @@ validate_opentok_token() {
     fail "exp is missing from the token payload."
   elif [ "$expire_time" -gt "$now" ]; then
     ok "Token has not expired (expires at $expire_time, now $now)"
+    if [ -n "$issued_at" ] && [ $(( expire_time - issued_at )) -gt 86400 ]; then
+      warn "Token TTL is $(( expire_time - issued_at ))s (>24h)."
+    fi
   else
     fail "Token has expired (expired at $expire_time, now $now). Regenerate it server-side."
   fi
