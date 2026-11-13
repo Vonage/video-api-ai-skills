@@ -2,7 +2,7 @@
 
 Mapping IDs: `participant-reconnecting`, `participant-state`
 Depends on: `recipe-connect-disconnect.md` (session lifecycle: `sessionReconnecting`, `sessionReconnected`, `sessionDisconnected`), `recipe-subscribe.md` (a Subscriber per remote stream), `recipe-publish-unpublish.md` (the local Publisher)
-Source: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/remotereconnection/src/helpers.js`, `examples/remotereconnection/src/index.js`
+Worked example: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/remotereconnection/src/helpers.js`, `examples/remotereconnection/src/index.js`. Match the app's own code by the IDs in Detection, not by these file names.
 
 This recipe ports reconnection states per participant: your own (`localParticipant` `reconnecting` / `reconnected`) and other participants' (`participantReconnecting` / `participantReconnected`). The room-level `room.on('reconnecting' | 'reconnected' | 'disconnected')` and `room.state` are `recipe-connect-disconnect.md`.
 

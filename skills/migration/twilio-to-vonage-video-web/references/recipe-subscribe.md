@@ -2,7 +2,7 @@
 
 Mapping IDs: `track-subscribed`, `track-unsubscribed`, `attach`, `participant-tracks`, `publication`, `track-kind`, `track-started`
 Depends on: `recipe-connect-disconnect.md` (handlers registered before `session.connect()`)
-Source: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `quickstart/src/joinroom.js`
+Worked example: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `quickstart/src/joinroom.js`. Match the app's own code by the IDs in Detection, not by these file names.
 
 This recipe subscribes to other participants' streams and renders them. It also defines the participant record, `setupParticipantContainer`, and `setMediaStream`, which `recipe-publish-unpublish.md` reuses for the self-view. Together with those two recipes, it gives a call you can test in two browsers.
 
@@ -13,14 +13,14 @@ Participant join and leave (`participant-connected`, `participant-disconnected`,
 | ID | Scanner matches | Also find by reading |
 |---|---|---|
 | `track-subscribed` | `.on('trackSubscribed' \| 'trackPublished' \| 'subscribed' \| 'trackSubscriptionFailed')` not on the local participant, `automaticSubscription` | Loops over tracks that already exist when a participant is found (`participant.tracks.forEach(...)`): Vonage delivers those as `streamCreated` events too. |
-| `track-unsubscribed` | `.on('trackUnsubscribed' \| 'trackUnpublished' \| 'unsubscribed')` | The detach and cleanup code the handler calls. |
+| `track-unsubscribed` | `.on('trackUnsubscribed' \| 'trackUnpublished' \| 'unsubscribed')`, except on the local participant (`local-track-published`) | The detach and cleanup code the handler calls. |
 | `attach` | `.attach(`, `.detach(` | The `<audio>` / `<video>` elements the tracks are attached to, usually in an HTML template, and `el.srcObject = null` after detaching. |
 | `participant-tracks` | `.tracks`, `.audioTracks`, `.videoTracks` (not as an option key) | `Array.from(participant.videoTracks.values())[0]` to get "the" video track, used for a main stage or thumbnail. |
 | `publication` | `publication.track`, `.isSubscribed`, `.trackSid`, `{ track } = …` | Code that checks whether a publication is already subscribed before attaching. |
 | `track-kind` | `track.kind`, `publication.kind` | Selectors and branches built from the kind (`` `div#${sid} > ${track.kind}` ``). |
 | `track-started` | `.on('trackStarted' \| 'started')` | Code that waits for the first frame before showing a video. |
 
-Nearby IDs ported elsewhere: `participant-connected`, `participant-disconnected`, `participants` are `recipe-event-handling.md`; `identity` and `participant-sid` are `direct`; `track-enabled-event` (remote mute) is `recipe-mute-unmute.md`; `bandwidth-profile` (`setPriority` in the quickstart's pinning) and `dominant-speaker` are `decide` rows.
+Nearby IDs ported elsewhere: `participant-connected`, `participant-disconnected`, `participants` are `recipe-event-handling.md`; `identity` and `participant-sid` are `direct`; `track-enabled-event` (remote mute) is `recipe-mute-unmute.md`; `bandwidth-profile` (`setPriority`, often used to pin a participant) and `dominant-speaker` are `decide` rows.
 
 ## Before (Twilio)
 
@@ -218,7 +218,7 @@ General mapping for other apps:
 - **Passing a target with `insertDefaultUI: false`.** Pass `undefined` as the target and place the element in `videoElementCreated`.
 - **Raw IDs in selectors.** A `connectionId` can start with a digit, which breaks `div#${id}`. Prefix it (`p-${connectionId}`).
 - **Trusting `stream.name`.** It is set by the publishing client. Use `connection.data`, which the server put in the token, for identity; use `stream.name` only as a label.
-- **Interpolating identity into HTML.** The quickstart writes `data-identity="${identity}"` into a template string. Set it with `.attr()` (as above) so a name with quotes or markup can't break the page.
+- **Interpolating identity into HTML.** Writing `data-identity="${identity}"` into a template string, as the example does, lets a name with quotes or markup break the page. Set it as an attribute instead (`.attr()` above, `setAttribute`, or a JSX prop).
 - **Blocked audio.** If the browser blocks autoplay with sound, the Subscriber fires `audioBlocked`. With `insertDefaultUI: false` there is no built-in unblock button: show one that calls `OT.unblockAudio()`. Joining from a button click usually avoids this.
 - **Destroying Subscribers yourself on `streamDestroyed`.** The SDK already does. Only call `event.preventDefault()` and clean up by hand if the app must keep the last frame or run an exit animation.
 
