@@ -2,7 +2,7 @@
 
 Mapping IDs: `data-track`
 Depends on: `recipe-connect-disconnect.md` (a connected `session` and the `/token` endpoint that returns `{ applicationId, sessionId, token, identity }`)
-Source: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/datatracks/src/helpers.js`, `examples/datatracks/src/index.js`, `examples/util/getroomcredentials.js`
+Worked example: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/datatracks/src/helpers.js`, `examples/datatracks/src/index.js`, `examples/util/getroomcredentials.js`. Match the app's own code by the IDs in Detection, not by these file names.
 
 This recipe ports sending and receiving app data over a Twilio DataTrack (chat, reactions, control messages) to Vonage signaling: `session.signal()` and the `signal:<type>` event.
 

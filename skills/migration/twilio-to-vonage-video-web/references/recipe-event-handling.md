@@ -2,7 +2,7 @@
 
 Mapping IDs: `participants`, `participant-connected`, `participant-disconnected`, `error-codes`
 Depends on: `recipe-connect-disconnect.md` (handlers registered before `session.connect()`, the `sessionDisconnected` handler), `recipe-subscribe.md` (the `participants` map, `participantFor`, `setActiveParticipant`), `recipe-publish-unpublish.md` (the local participant record)
-Source: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `quickstart/src/joinroom.js`, `quickstart/src/userfriendlyerror.js`, `examples/reconnection/src/helpers.js`
+Worked example: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `quickstart/src/joinroom.js`, `quickstart/src/userfriendlyerror.js`, `examples/reconnection/src/helpers.js`. Match the app's own code by the IDs in Detection, not by these file names.
 
 This recipe ports participants joining and leaving, the list of participants in the room, and error handling that keys on Twilio error codes or browser error names. The local client's own reconnection is `recipe-connect-disconnect.md`; a remote participant's reconnection is `recipe-reconnection.md`.
 
@@ -13,9 +13,9 @@ This recipe ports participants joining and leaving, the list of participants in 
 | `participant-connected` | `.on('participantConnected')` | The loop over `room.participants` right after connect that handles participants already in the room (reported as `participants`). Listeners registered on the participant inside the handler (`participant.on('trackSubscribed')`, …) belong to the recipe of their own ID. |
 | `participant-disconnected` | `.on('participantDisconnected')`, `.on('disconnected')` on a name containing `participant` | The cleanup the handler calls: removing the participant's container, unpinning it, clearing the main stage. |
 | `participants` | `.participants` | Counts (`room.participants.size`), lookups (`room.participants.get(sid)`), and the loop over them in the room's `disconnected` handler. |
-| `error-codes` | `TwilioError`, `.code === 2xxxx` / `5xxxx` | `switch (error.code)` with `case 53105:` (the scanner only matches `===`). Lookups keyed on browser `getUserMedia` error names (`NotAllowedError`, `NotFoundError`, `NotReadableError`, `OverconstrainedError`), which Twilio passes through unchanged: the quickstart's `userfriendlyerror.js` has no scanner hit. |
+| `error-codes` | `TwilioError`, `.code === 2xxxx` / `5xxxx` | `switch (error.code)` with `case 53105:` (the scanner only matches `===`). Lookups keyed on browser `getUserMedia` error names (`NotAllowedError`, `NotFoundError`, `NotReadableError`, `OverconstrainedError`), which Twilio passes through unchanged, have no scanner hit (the example's `userfriendlyerror.js` is one). |
 
-Nearby IDs ported elsewhere: `room-disconnected` and `room-reconnecting` are `recipe-connect-disconnect.md`, which also ports the reconnection example's error codes (the table below says where each one goes); `participant-reconnecting` and `participant-state` are `recipe-reconnection.md`; `identity` and `participant-sid` are `direct`; `track-subscribed` is `recipe-subscribe.md`; `dominant-speaker` (the quickstart's `setCurrentActiveParticipant`) is a `decide` row.
+Nearby IDs ported elsewhere: `room-disconnected` and `room-reconnecting` are `recipe-connect-disconnect.md`, which also ports the reconnection example's error codes (the table below says where each one goes); `participant-reconnecting` and `participant-state` are `recipe-reconnection.md`; `identity` and `participant-sid` are `direct`; `track-subscribed` is `recipe-subscribe.md`; `dominant-speaker` (an active-speaker main stage, `setCurrentActiveParticipant` in the example) is a `decide` row.
 
 ## Before (Twilio)
 
@@ -227,7 +227,7 @@ function getUserFriendlyError(error) {
 }
 ```
 
-The same lookup serves every caller in the quickstart: the device preview (`OT.getUserMedia`), joining (`session.connect`, `session.publish`), and the `sessionDisconnected` errors from `recipe-connect-disconnect.md`, which fall through to `error.message`.
+In the example, the same lookup serves every caller: the device preview (`OT.getUserMedia`), joining (`session.connect`, `session.publish`), and the `sessionDisconnected` errors from `recipe-connect-disconnect.md`, which fall through to `error.message`.
 
 General mapping for other apps:
 
@@ -268,7 +268,7 @@ Errors:
 
 - **Your own connection fires `connectionCreated`.** Twilio's `participantConnected` is for remote participants only. Vonage fires `connectionCreated` for every connection in the session, this client's included. `connectionDestroyed` never fires for your own connection; `sessionDisconnected` does.
 - **Participants already in the room arrive as events.** Right after `sessionConnected`, the SDK fires `connectionCreated` for every connection in the session, then `streamCreated` for every stream. A `session.connect(token, callback)` callback runs before those events; code after `await session.connect.promise(token)` runs after them.
-- **Leaving fires nothing for the others.** When this client disconnects, the SDK drops the other connections without `connectionDestroyed` events. Twilio's quickstart loops over `room.participants` in its `disconnected` handler; the Vonage app clears its own map in `sessionDisconnected`.
+- **Leaving fires nothing for the others.** When this client disconnects, the SDK drops the other connections without `connectionDestroyed` events. Twilio apps often loop over `room.participants` in the `disconnected` handler (the example does); the Vonage app clears its own map in `sessionDisconnected`.
 - **A reason comes with every leave.** `connectionDestroyed` carries `reason`: `clientDisconnected` (left, or closed the tab), `networkDisconnected` (the network dropped and the client did not reconnect), `forceDisconnected` (a moderator or the server removed it), `mediaIdle` (nothing published or subscribed for 4 hours), `serverRotation`. Twilio gives no reason.
 - **A connection is any client with a token.** As in Twilio, participants who don't publish are in the list. Server-side features that join a session, such as SIP calls and Experience Composer, are connections too. Tell them apart by the `data` the server put in their token.
 - **Large sessions can turn the events off.** `OT.initSession(applicationId, sessionId, { connectionEventsSuppressed: true })`, used for large interactive broadcasts, stops `connectionCreated` and `connectionDestroyed` for other clients. Participants are then known only from their streams (`participantFor` in `streamCreated`, `recipe-subscribe.md`).
