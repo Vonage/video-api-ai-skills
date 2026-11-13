@@ -47,7 +47,7 @@ Last verified with `twilio-video@2.36.1`, `@vonage/client-sdk-video@2.35.3`, `@v
 - `references/mapping.md`: Twilio → Vonage mapping. Every row has an ID and a status (`direct`, `recipe`, `decide`, `none`) that says what to do with a match.
 - `references/plan-template.md`: the migration plan (Plan).
 - `references/report-template.md`: the migration report and onboarding checklist (Report).
-- `references/recipe-<name>.md`: before/after porting instructions, one per recipe named in `mapping.md` (Apply).
+- `references/recipe-<name>.md`: before/after porting instructions, one per recipe named in `mapping.md` (Apply). Each is a worked example on Twilio's `video-quickstart-js` sample; see Apply for how to use them on other apps.
 - `assets/client.js`, `assets/token-endpoint.js`: Vonage client and token endpoint templates (Apply).
 
 ## Rules
@@ -72,7 +72,7 @@ Last verified with `twilio-video@2.36.1`, `@vonage/client-sdk-video@2.35.3`, `@v
 
 ### 1. Detect
 
-Run the bundled scanner against the repo root (`<skill-dir>` is this skill's directory). It is read-only, needs no packages, respects `.gitignore`, scans source, HTML and JSON files, skips hidden files (including `.env`), lockfiles, build output and comment lines, and exits nonzero instead of printing a partial inventory.
+Run the bundled scanner against the repo root (`<skill-dir>` is this skill's directory). It is read-only, needs no packages, respects `.gitignore`, scans source, HTML and JSON files, skips hidden files (including `.env`), lockfiles, build output and comment lines, and exits nonzero instead of printing a partial inventory. It also covers tests and mocks: `jest.mock('twilio-video')`, Twilio events that tests emit or count (`mockRoom.emit('disconnected')`, `listenerCount(…)`), and mocked Twilio methods (`expect(Video.createLocalTracks)`). It ignores test titles.
 
 ```bash
 node <skill-dir>/scripts/detect.mjs <target-repo>
@@ -135,6 +135,8 @@ Port in the plan's Order of changes, which follows the steps below. For each Fil
 9. `disconnect` and `room-disconnected`.
 10. Open decisions: port the ones answered with the Vonage option; apply the MIGRATION-GAP rule to the rest and to every `none` row.
 11. Remove remaining Twilio strings that affect behavior (env var names, error handling). Leave branding and docs for the report.
+
+Recipes are worked examples, not templates. Their Before code is Twilio's `video-quickstart-js` sample (plain JavaScript and jQuery), and their After code is that sample ported. The app being migrated will have other file names, function names, UI code, and state management. Take from a recipe the Vonage calls, the order of events, the cleanup, and the pitfalls; find the app's matching code by the mapping IDs and the recipe's Detection table, not by the sample's file or function names; and write the port in the app's own framework (for example React state and refs instead of jQuery containers).
 
 Start from `assets/client.js` (join, subscribe, publish with cleanup on failure, reconnecting and disconnected states) and `assets/token-endpoint.js` (token endpoint behind the app's auth; identity from the authenticated user, never the client). Adapt them to the app instead of copying them verbatim.
 
