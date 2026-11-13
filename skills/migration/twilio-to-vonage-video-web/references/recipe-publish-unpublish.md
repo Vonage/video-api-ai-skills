@@ -16,7 +16,7 @@ This recipe captures the camera and microphone, publishes them, renders the self
 | `publish-track` | `publishTrack(`, `unpublishTrack(`, `publishTracks(`, `unpublishTracks(` | The track creation and `stop()` calls around them, often in `visibilitychange` or device-change handlers. |
 | `local-track-published` | `localParticipant.on('trackPublished' \| 'trackPublicationFailed')` | UI that waits for the local track to be published. |
 
-Nearby IDs ported elsewhere: `capture-options` (`video: { width, height, frameRate }`) and `media-stream-track` are `direct`; `device-options` (`deviceId: { exact }`) is `recipe-device-switching.md`; `track-enable` and `track-stop` are `recipe-mute-unmute.md`; `attach` is `recipe-subscribe.md`.
+Nearby IDs ported elsewhere: `capture-options` (`video: { width, height, frameRate }`) and `media-stream-track` are `direct`; `device-options` (`deviceId: { exact }`) is `recipe-device-switching.md`, except the quickstart's join options, which are ported below; `track-enable` and `track-stop` are `recipe-mute-unmute.md`; `attach` is `recipe-subscribe.md`.
 
 ## Before (Twilio)
 
@@ -79,7 +79,7 @@ async function applyInputDevice(kind, deviceId, render) {
 // index.js: the camera preview render callback
 videoTrack => {
   const $video = $('video', $selectCameraModal);
-  videoTrack.attach($video.get(0));
+  videoTrack.attach($video.get(0))
 }
 ```
 
@@ -146,7 +146,12 @@ async function joinRoom({ applicationId, sessionId, token, identity }, publisher
   if (isMobile) {
     // Twilio stopped and unpublished the camera track; Vonage keeps the stream and turns video off.
     document.onvisibilitychange = () => {
-      publisher.publishVideo(document.visibilityState !== 'hidden');
+      publisher.publishVideo(document.visibilityState !== 'hidden', error => {
+        // Turning video back on reopens the camera, which can fail (recipe-mute-unmute.md).
+        if (error) {
+          console.warn('Could not turn the camera back on:', error.name);
+        }
+      });
     };
   }
 
@@ -202,12 +207,14 @@ Anything else that receives a preview track now gets a native `MediaStreamTrack`
 - **Your own stream is not a session event.** Session `streamCreated` fires only for other clients' streams. For your own, the Publisher fires `streamCreated` and `streamDestroyed`.
 - **Rendering.** With `insertDefaultUI: false`, the SDK creates the self-view `<video>` (muted, so no echo) and passes it in `videoElementCreated`. `mediaStreamAvailable` gives the `MediaStream` for any extra element, such as the main stage. The `mirror` option only affects the default UI, so keep any mirroring CSS the app already has.
 - **Capture settings.** `resolution` is one of a fixed list (`1920x1080`, `1280x960`, `1280x720`, `640x480`, `640x360`, `320x240`, `320x180`) and `frameRate` is `30`, `15`, `7` or `1`. If the camera can't deliver the requested setting, the SDK uses the next supported one. Twilio passes `width` / `height` / `frameRate` as `getUserMedia` constraints.
+- **Device IDs are exact.** The SDK requests `audioSource` / `videoSource` as `deviceId: { exact: id }`. The quickstart's preview passes `{ deviceId }`, which browsers treat as a preference: Chrome can keep the camera that is already open. The Vonage port always opens the chosen device, and fails if it is gone (see Pitfalls).
 - **Cleanup on leave.** The SDK destroys the Publisher on `sessionDisconnected`, which stops the camera and microphone. Twilio leaves stopping local tracks to the app.
 
 ## Pitfalls
 
 - **Passing `null` as a source.** `audioSource: null` or `videoSource: null` publishes without that source. The quickstart sets device IDs to `null` to mean "not chosen yet"; map that to `undefined`. The same goes for the empty `deviceId` that `enumerateDevices()` returns before permission is granted, which the quickstart's preview passes on its first call.
-- **Copying `{ exact: deviceId }`.** `audioSource` and `videoSource` take the device ID string, not a constraints object.
+- **Copying `{ exact: deviceId }`.** `audioSource` and `videoSource` take the device ID string, not a constraints object. A constraints object is ignored without an error, and the default device opens.
+- **Stale saved device IDs.** A device ID saved in `localStorage` during an earlier visit can be gone. `initPublisher` then fails with `OT_CONSTRAINTS_NOT_SATISFIED` instead of using another device (Twilio's `{ exact }` fails the same way). `recipe-device-switching.md` covers this.
 - **Publishing before connect.** `session.publish()` on an unconnected session fails with `OT_NOT_CONNECTED`. `OT.initPublisher()` can run earlier (for example to show a preview while connecting); publish after `session.connect()` succeeds.
 - **Leaking the camera on failure.** If `session.publish()` fails, the Publisher may already hold the camera. Call `publisher.destroy()` before surfacing the error.
 - **Expecting browser error names.** The quickstart's friendly messages key on `NotAllowedError`, `NotFoundError`, `NotReadableError`. Vonage reports device failures as `OT_*` error names (`OT_USER_MEDIA_ACCESS_DENIED`, `OT_HARDWARE_UNAVAILABLE`, …). Rewrite the lookup against the Vonage error reference (`error-codes`, `recipe-event-handling.md`).
