@@ -37,6 +37,7 @@ For Kiro, pass `-a kiro-cli` to install into `.kiro/skills/`.
 | [`vonage-video-signaling`](skills/sdk/vonage-video-signaling/SKILL.md) | sdk | task | In-session messaging, the echo rule, delivery during reconnection |
 | [`vonage-video-quality`](skills/sdk/vonage-video-quality/SKILL.md) | sdk | task | Media statistics, cumulative-counter deltas, stopping pollers on disconnect |
 | [`twilio-to-vonage-video-web`](skills/migration/twilio-to-vonage-video-web/SKILL.md) | migration | workflow | Twilio Video web app → Vonage: detect, analyze, plan, approval, apply, report |
+| [`credentials-validator`](skills/credentials/credentials-validator/SKILL.md) | credentials | task | Validate legacy OpenTok and current Vonage Video credentials without exposing secrets |
 
 **Planned:** Twilio → Vonage migration skills (`skills/migration/`).
 
