@@ -75,12 +75,12 @@ Background for reading the tables below. Not matched against scanner hits.
 | `participant-connected` | `room.on('participantConnected')` | `session.on('connectionCreated')`. It also fires for existing connections and for your own connection on connect, so skip `event.connection.connectionId === session.connection.connectionId`. | `recipe` | `event-handling` |
 | `participant-disconnected` | `room.on('participantDisconnected')` | `session.on('connectionDestroyed')` | `recipe` | `event-handling` |
 | `track-subscribed` | `trackPublished` / `trackSubscribed` / publication `subscribed` / `trackSubscriptionFailed`; option `automaticSubscription` | `session.on('streamCreated')`, then `session.subscribe(event.stream, ...)`; failures arrive in the `subscribe` callback. Vonage never subscribes automatically. `streamCreated` fires once per stream (audio and video together), not once per track, so handlers that branch on `track.kind` must be restructured. | `recipe` | `subscribe` |
-| `track-unsubscribed` | `trackUnpublished` / `trackUnsubscribed` / publication `unsubscribed` | `session.on('streamDestroyed')` | `recipe` | `subscribe` |
+| `track-unsubscribed` | `trackUnpublished` / `trackUnsubscribed` on a remote participant or the room, publication `unsubscribed` | `session.on('streamDestroyed')` | `recipe` | `subscribe` |
 | `track-enabled-event` | Remote `trackEnabled` / `trackDisabled` | `session.on('streamPropertyChanged')` with `changedProperty` `hasAudio` or `hasVideo` | `recipe` | `mute-unmute` |
 | `track-started` | `trackStarted` / track `started` | Publisher or Subscriber `videoElementCreated` (or `mediaStreamAvailable`) | `recipe` | `subscribe` |
 | `track-stopped` | `trackStopped` / track `stopped` (for example the user ends a screen share from the browser) | Publisher `mediaStopped` | `direct` | |
 | `track-dimensions` | `trackDimensionsChanged` | Publisher or Subscriber `videoDimensionsChanged` | `direct` | |
-| `local-track-published` | `localParticipant.on('trackPublished')` / `trackPublicationFailed` | The `session.publish(publisher, cb)` callback, or Publisher `streamCreated` | `recipe` | `publish-unpublish` |
+| `local-track-published` | `localParticipant.on('trackPublished' \| 'trackUnpublished')` / `trackPublicationFailed` | The `session.publish(publisher, cb)` callback, or Publisher `streamCreated` / `streamDestroyed` | `recipe` | `publish-unpublish` |
 | `room-reconnecting` | `room.on('reconnecting')` / `room.on('reconnected')` | `session.on('sessionReconnecting')` / `session.on('sessionReconnected')` | `recipe` | `connect-disconnect` |
 | `room-disconnected` | `room.on('disconnected', (room, error))` | `session.on('sessionDisconnected', e)`. Treat `e.reason === 'clientDisconnected'` as a normal leave. Other reasons are `networkDisconnected`, `forceDisconnected`, `mediaIdle`, `serverRotation`. | `recipe` | `connect-disconnect` |
 
@@ -95,14 +95,14 @@ With `insertDefaultUI: false`, do not pass a target element. To show the same vi
 
 ## Twilio-only features
 
-Features whose Vonage counterpart works differently enough that the user decides, or that have no counterpart. For `decide` rows the plan offers two options: port to the Vonage concept in the row, or don't port (the default).
+Features whose Vonage counterpart works differently enough that the user decides, or that have no counterpart. For `decide` rows the plan offers two options: port to the Vonage concept in the row (with its recipe, if the row names one), or don't port (the default).
 
 | ID | Twilio feature | Scanner trigger | Vonage | Status | Recipe |
 |---|---|---|---|---|---|
 | `data-track` | DataTrack | `LocalDataTrack`, `dataTrack.send`, `on('message')` | `session.signal()` and the `signal` event. Messages go through the server, are size-limited, and are not a media track. | `recipe` | `data-messages` |
 | `participant-reconnecting` | Participant-level reconnection | `participantReconnecting`, `localParticipant.on('reconnecting')` | Subscriber `disconnected` / `connected`; session `sessionReconnecting` covers the local client only | `recipe` | `reconnection` |
 | `error-codes` | Twilio error codes | `TwilioError`, numeric `5xxxx` codes | Vonage errors have different names and codes. Rewrite error handling against the Vonage reference. | `recipe` | `event-handling` |
-| `dominant-speaker` | Dominant Speaker | `dominantSpeaker*` | Subscriber `audioLevelUpdated`. The app computes the active speaker. | `decide` | |
+| `dominant-speaker` | Dominant Speaker | `dominantSpeaker*` | Subscriber `audioLevelUpdated`. The app computes the active speaker on each client. | `decide` | `dominant-speaker` |
 | `network-quality` | Network Quality API | `networkQuality*` | Local: Publisher `networkConditionChanged`. Remote: Subscriber `qualityScoreChanged`, `networkConditionChanged`. Also `getStats()` and a pre-call network test. | `decide` | |
 | `bandwidth-profile` | Bandwidth Profile, track priority, switch-off, render hints | `bandwidthProfile`, `setPriority`, `switchOff`, `renderHint`, `contentPreferencesMode`, `clientTrackSwitchOffControl` | Subscriber `subscribeToVideo(false)`, `setPreferredResolution`, `setPreferredFrameRate`, `restrictFrameRate`; publisher `scalableVideo`, `setMaxVideoBitrate`, `setVideoBitratePreset` | `decide` | |
 | `codec-preferences` | Codec preferences and simulcast settings | `preferredVideoCodecs`, `preferredAudioCodecs` | Publisher `preferredVideoCodecs` (`vp8`, `vp9`, `h264`) and `scalableVideo`. There is no audio codec preference. | `decide` | |

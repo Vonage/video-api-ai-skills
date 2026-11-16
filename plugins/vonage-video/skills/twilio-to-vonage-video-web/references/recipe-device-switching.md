@@ -2,15 +2,15 @@
 
 Mapping IDs: `device-options`, `track-restart`
 Depends on: `recipe-publish-unpublish.md` (the Publisher and `session.publish`), `recipe-connect-disconnect.md` (`initSession`, `connect`, the token response)
-Source: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/mediadevices/src/helpers.js`, `examples/mediadevices/src/index.js`
+Worked example: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/mediadevices/src/helpers.js`, `examples/mediadevices/src/index.js`. Match the app's own code by the IDs in Detection, not by these file names.
 
-This recipe ports choosing a camera, microphone, and speaker, and switching between them before and during a call. Choosing devices once at join (the quickstart's `connectOptions.audio` / `video` with `deviceId`) is ported in `recipe-publish-unpublish.md`, which maps them to `audioSource` / `videoSource`.
+This recipe ports choosing a camera, microphone, and speaker, and switching between them before and during a call. Choosing devices once at join (`deviceId` in the `connect` or `createLocalTracks` options, as in the example's main app) is ported in `recipe-publish-unpublish.md`, which maps them to `audioSource` / `videoSource`.
 
 ## Detection
 
 | ID | Scanner matches | Also find by reading |
 |---|---|---|
-| `device-options` | `deviceId: {` (usually `{ exact: id }`), `{ deviceId }` in `connect`, `createLocalTracks`, `createLocal*Track` or `restart` options | Device IDs saved between visits (the quickstart's `localStorage` `audioDeviceId` / `videoDeviceId`), and `null` used to mean "no device chosen yet". |
+| `device-options` | `deviceId: {` (usually `{ exact: id }`), `{ deviceId }` in `connect`, `createLocalTracks`, `createLocal*Track` or `restart` options | Device IDs saved between visits (often in `localStorage`, like the example's `audioDeviceId` / `videoDeviceId`), and `null` used to mean "no device chosen yet". |
 | `track-restart` | `.restart(` | The device picker that calls it, the preview that re-renders after it, and code that reads `track.mediaStreamTrack` afterwards (the mediadevices example's waveform). |
 
 Code the scanner does not flag but this recipe also ports: `audioElement.setSinkId(id)` on attached remote audio (speaker selection), and the `createLocalAudioTrack` / `createLocalVideoTrack` fallback next to `restart` (flagged as `local-tracks`, ported below because the Publisher it creates is the one that is switched and published). Device lists from `navigator.mediaDevices.enumerateDevices()` and the `devicechange` listener are native and keep working.
@@ -352,7 +352,7 @@ General mapping for other apps:
 
 ## What behaves differently
 
-- **One Publisher for both devices.** Twilio has a track per device, so the example can create the audio track first and the video track later. Vonage captures both in one Publisher, so the first Apply opens the camera and the microphone (the other kind on its default device), and the next Applies switch the existing Publisher. A Publisher created with `audioSource: null` or `videoSource: null` can never gain that kind: `setAudioSource` rejects with `OT_NOT_SUPPORTED`, and `setVideoSource` rejects with `OT_SET_VIDEO_SOURCE_FAILURE`.
+- **One Publisher for both devices.** Twilio has a track per device, so the example can create the audio track first and the video track later. Vonage captures both in one Publisher, so the first device choice opens the camera and the microphone (the other kind on its default device), and later choices switch the existing Publisher (in the example, the first and later Apply clicks). A Publisher created with `audioSource: null` or `videoSource: null` can never gain that kind: `setAudioSource` rejects with `OT_NOT_SUPPORTED`, and `setVideoSource` rejects with `OT_SET_VIDEO_SOURCE_FAILURE`.
 - **The track is replaced, not restarted.** `restart()` keeps the same `LocalTrack` object. `setVideoSource` / `setAudioSource` stop the old `MediaStreamTrack` (`readyState` `'ended'`) and put a new one in the Publisher. The Publisher's own element and the `MediaStream` from `mediaStreamAvailable` follow the switch; anything built from the old track (a `new MediaStream([track])` preview, a Web Audio meter) does not.
 - **Camera switching needs a camera Publisher.** `setVideoSource` and `cycleVideo` reject with `OT_SET_VIDEO_SOURCE_FAILURE` (code 1040) for a screen-sharing Publisher or one whose `videoSource` is a `MediaStreamTrack`. To change those sources, create a new Publisher. It also rejects until `initPublisher` has finished opening the camera, so wait for its completion callback.
 - **Switching with video off works.** After `publishVideo(false)`, `setVideoSource` succeeds and `getVideoSource().track` stays `null`; `publishVideo(true)` opens the new camera.
@@ -367,17 +367,19 @@ General mapping for other apps:
 - **Overlapping switches.** Two `setVideoSource` calls in flight can leave `getVideoSource().deviceId` naming one camera while the track comes from the other. Disable the device controls until the switch settles.
 - **Rendering the old track.** A preview or meter built from `getVideoSource().track` / `getAudioSource()` keeps showing the stopped track after a switch: a frozen or black preview, or a flat waveform. Rebuild it after every switch and in `audioInputDeviceChanged`, or render the SDK's element / `mediaStreamAvailable` stream (keep that element `muted`: the stream includes your microphone).
 - **The device picker out of step.** After an automatic microphone switch, the picker still shows the old device. Update it in `audioInputDeviceChanged`. After a failed switch, the Publisher keeps its previous device: reset the picker from `currentDeviceId`.
-- **Stale saved device IDs.** An ID saved in an earlier visit (the quickstart's `localStorage`) can be gone. `initPublisher` then fails with `OT_CONSTRAINTS_NOT_SATISFIED`, and `setVideoSource` with `OT_INVALID_VIDEO_SOURCE`. Check the ID against `OT.getDevices()` first, or retry without it.
+- **Stale saved device IDs.** An ID saved in an earlier visit (for example in `localStorage`) can be gone. `initPublisher` then fails with `OT_CONSTRAINTS_NOT_SATISFIED`, and `setVideoSource` with `OT_INVALID_VIDEO_SOURCE`. Check the ID against `OT.getDevices()` first, or retry without it.
 - **Device IDs before permission.** Before the user grants camera and microphone access, `enumerateDevices()` / `OT.getDevices()` return empty IDs and labels. The example asks for permission first (`ensureMediaPermissions`); keep that.
 - **Losing the Publisher on leave.** Without the `streamDestroyed` `preventDefault()`, the Publisher is destroyed when the call ends: the preview stops, and the next `setVideoSource` rejects with `OT_SET_VIDEO_SOURCE_FAILURE`. Either keep it as above, or create a new Publisher for the next call.
 - **Per-element `setSinkId`.** Calling `setSinkId` on a Subscriber's element misses Subscribers created later. Use `OT.setAudioOutputDevice`.
 
 ## Check it works
 
-1. Load the page in a browser with two cameras and two microphones (or Chrome with `--use-fake-device-for-media-stream=device-count=2 --use-fake-ui-for-media-stream`). Apply a microphone: the waveform moves, and Connect is enabled.
-2. Pick the second camera and click Apply. The preview shows it, `publisher.getVideoSource().deviceId` equals the selected ID, and the browser shows one camera in use.
-3. Click Connect and join the same room from a second browser with the quickstart app (use the room name shown). Switch camera and microphone in the first browser. The second browser sees and hears the new devices without the participant leaving or the stream being recreated (no `streamDestroyed`).
-4. Click Disconnect. The preview keeps running. Click Connect again: the same Publisher is published, and the camera is not opened a second time.
-5. Pick another speaker and click Apply. Remote audio moves to it, including for a participant who joins afterwards. `OT.getActiveAudioOutputDevice()` returns the chosen ID.
-6. Unplug the microphone in use. The picker switches to the default microphone, the waveform keeps moving, and the second browser still hears the participant.
-7. Re-run `detect.mjs`. No `device-options` or `track-restart` hits remain in `examples/mediadevices`. `track.stop()` in `ensureMediaPermissions` still matches `track-stop`; it stops a native `MediaStreamTrack` (`n/a`).
+These steps use the buttons and names of the `examples/mediadevices` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
+
+1. Load the page in a browser with two cameras and two microphones (or Chrome with `--use-fake-device-for-media-stream=device-count=2 --use-fake-ui-for-media-stream`). Choose a microphone: its input shows in any level meter the app has (in the example, the waveform moves and Connect is enabled).
+2. Choose the second camera. The preview shows it, `publisher.getVideoSource().deviceId` equals the selected ID, and the browser shows one camera in use.
+3. Join a room, and join the same room from a second browser. Switch camera and microphone in the first browser. The second browser sees and hears the new devices without the participant leaving or the stream being recreated (no `streamDestroyed`).
+4. Leave the call. If the app keeps its preview between calls (the example does), the preview keeps running, and joining again publishes the same Publisher without opening the camera a second time.
+5. Choose another speaker. Remote audio moves to it, including for a participant who joins afterwards. `OT.getActiveAudioOutputDevice()` returns the chosen ID.
+6. Unplug the microphone in use. The device picker switches to the default microphone, any level meter keeps moving, and the second browser still hears the participant.
+7. Re-run `detect.mjs`. No `device-options` or `track-restart` hits remain in the ported files. `track.stop()` on a native `MediaStreamTrack` (the example's `ensureMediaPermissions`) still matches `track-stop`; it is `n/a`.

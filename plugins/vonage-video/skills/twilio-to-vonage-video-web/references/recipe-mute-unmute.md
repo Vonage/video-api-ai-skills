@@ -2,7 +2,7 @@
 
 Mapping IDs: `track-enable`, `track-stop`, `track-enabled-event`
 Depends on: `recipe-publish-unpublish.md` (a published `publisher`), `recipe-subscribe.md` (Subscribers for the remote side)
-Source: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/localmediacontrols/src/helpers.js`, `examples/localmediacontrols/src/index.js`
+Worked example: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/localmediacontrols/src/helpers.js`, `examples/localmediacontrols/src/index.js`. Match the app's own code by the IDs in Detection, not by these file names.
 
 This recipe ports muting and unmuting your own microphone and camera, and reacting when another participant mutes theirs. Starting or stopping the whole Publisher is `recipe-publish-unpublish.md`.
 
@@ -11,7 +11,7 @@ This recipe ports muting and unmuting your own microphone and camera, and reacti
 | ID | Scanner matches | Also find by reading |
 |---|---|---|
 | `track-enable` | `.enable(`, `.disable(` | `track.enable(false)` (same as `disable()`). Mute buttons that loop over `localParticipant.audioTracks` / `videoTracks` (reported as `participant-tracks`). Local `track.isEnabled` reads that set button state. |
-| `track-stop` | `.stop(` on a name containing `track` | What the stop is for: turning the camera off while staying in the call (port here), releasing local media when leaving (nothing to port, see below), or stopping a preview or native `MediaStreamTrack` (`n/a` after `recipe-publish-unpublish.md`). In the quickstart app, the `joinroom.js` hits are ported by `recipe-publish-unpublish.md` and the `selectmedia.js` hits become `n/a`. |
+| `track-stop` | `.stop(` on a name containing `track` | What the stop is for: turning the camera off while staying in the call (port here), releasing local media when leaving (nothing to port, see below), or stopping a preview or native `MediaStreamTrack` (`n/a` after `recipe-publish-unpublish.md`). Stops on published tracks when leaving or backgrounding are ported by `recipe-publish-unpublish.md`; stops on preview tracks become `n/a`. |
 | `track-enabled-event` | `.on('trackEnabled' \| 'trackDisabled' \| 'enabled' \| 'disabled')` | Handlers registered inside a `trackSubscribed` handler (as in the example below). `'enabled'` / `'disabled'` listeners on local tracks that update the app's own buttons. `publication.isTrackEnabled`. |
 
 Nearby IDs ported elsewhere: `remote-enabled` (remote `track.isEnabled`) is `direct` (`stream.hasAudio` / `stream.hasVideo`) and is shown below; `publish-track` (`unpublishTrack` to turn the camera off) is `recipe-publish-unpublish.md`; `track-stopped` is `direct` (Publisher `mediaStopped`); `participant-tracks` and `attach` are `recipe-subscribe.md`; track switch-off is `bandwidth-profile` (`decide`).
@@ -394,6 +394,8 @@ General mapping for other apps:
 - **Ignoring `muteForced`.** If any client gets a `moderator` token, listen for the Publisher's `muteForced` and show the microphone as muted. Otherwise the button says unmuted while no audio is sent.
 
 ## Check it works
+
+These steps use the buttons and names of the `examples/localmediacontrols` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
 
 1. Open the page in tab A, then open the same URL, including `?room=`, in tab B (or another browser). Each tab shows the other in RemoteParticipant View. Mute audio in A. B hears nothing, and B's container gets the `audio-muted` class. A's microphone indicator stays on. Unmute: B hears A again.
 2. Disable video in A. A's camera light turns off, and B's tile for A hides its video while A's audio continues. Enable video: the camera light comes on, and B sees A's video again.

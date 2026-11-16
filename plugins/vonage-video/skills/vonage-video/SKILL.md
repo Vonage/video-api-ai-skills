@@ -267,3 +267,6 @@ on the answer first.
 - `vonage-video-quality` — media statistics, network quality monitoring, and reacting to
   degraded connections.
   `npx skills add Vonage/vonage-skills --skill vonage-video-quality`
+- `vonage-video-active-speaker` — detecting the current speaker from audio levels for speaker
+  layouts and highlights.
+  `npx skills add Vonage/video-api-ai-skills --skill vonage-video-active-speaker`
