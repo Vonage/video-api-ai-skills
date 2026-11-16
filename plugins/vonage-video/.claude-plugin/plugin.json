@@ -1,0 +1,14 @@
+{
+  "name": "vonage-video",
+  "displayName": "Vonage Video",
+  "version": "0.1.0",
+  "description": "Skills for building with the Vonage Video API: the session/publisher/subscriber model, account setup, screen sharing, signaling, quality monitoring, OpenTok credential checks, and migrating web apps from Twilio Video.",
+  "author": {
+    "name": "Vonage",
+    "url": "https://developer.vonage.com"
+  },
+  "homepage": "https://developer.vonage.com/en/video/overview",
+  "repository": "https://github.com/Vonage/video-api-ai-skills",
+  "license": "Apache-2.0",
+  "keywords": ["vonage", "video", "webrtc", "opentok", "twilio-migration"]
+}
