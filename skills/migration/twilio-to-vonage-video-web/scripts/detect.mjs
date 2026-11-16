@@ -14,12 +14,13 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const MAX_CODE = 220;
 const MAPPING = fileURLToPath(new URL('../references/mapping.md', import.meta.url));
 
 const Q = String.raw`["\x27\x60]`; // any quote or backtick
-const on = names => String.raw`\.(?:on|once|off|addListener|removeListener|prependListener)\(\s*${Q}(?:${names})${Q}`;
+// Listening for, emitting, or counting listeners of an event (tests and mocks emit Twilio events too).
+const on = names => String.raw`\??\.(?:on|once|off|addListener|removeListener|prependListener|emit|listenerCount|listeners)\(\s*${Q}(?:${names})${Q}`;
 const ON_PARTICIPANT = String.raw`[Pp]articipant\w*`;
 const NOT_ON_PARTICIPANT = String.raw`(?<![Pp]articipant\w*)`;
 // An option or property name used as a key, a property, or shorthand, but not as a plain variable.
@@ -29,19 +30,19 @@ const opt = names => String.raw`\b(?:${names})\s*:|\.(?:${names})\b|(?<!\$)\{[^{
 // the line could be either one; the agent picks during Analyze.
 const RULES = [
   // Packages, imports, server
-  ['import', String.raw`"twilio-video"\s*:|require\(\s*${Q}twilio-video${Q}\s*\)|from\s+${Q}twilio-video${Q}|import\(\s*${Q}twilio-video|\bTwilio\.Video\b|sdk\.twilio\.com|media\.twiliocdn\.com|twilio-video(\.min)?\.js`],
+  ['import', String.raw`"twilio-video"\s*:|require\(\s*${Q}twilio-video${Q}\s*\)|from\s+${Q}(?:[^"\x27\x60]*/)?twilio-video${Q}|\b(?:jest|vi)\.(?:do)?[mM]ock\(\s*${Q}twilio-video${Q}|\bdeclare\s+module\s+${Q}twilio-video${Q}|import\(\s*${Q}twilio-video|\bTwilio\.Video\b|sdk\.twilio\.com|media\.twiliocdn\.com|twilio-video(\.min)?\.js`],
   ['other-package', String.raw`"@twilio(?:-labs)?/(?!video-processors|krisp)[\w-]+"\s*:|require\(\s*${Q}@twilio(?:-labs)?/(?!video-processors|krisp)|from\s+${Q}@twilio(?:-labs)?/(?!video-processors|krisp)`],
-  ['token', String.raw`"twilio"\s*:|require\(\s*${Q}twilio${Q}\s*\)(?!\s*\()|\bAccessToken\b|\bVideoGrant\b|\btoJwt\s*\(|\.addGrant\s*\(|\btoken\.identity\s*=|\bTWILIO_[A-Z_]+\b|${Q}/token\b`],
+  ['token', String.raw`"twilio"\s*:|require\(\s*${Q}twilio${Q}\s*\)(?!\s*\()|\bfrom\s+${Q}twilio${Q}|\b(?:jest|vi)\.mock\(\s*${Q}twilio${Q}|\bAccessToken\b|\bVideoGrant\b|\btoJwt\s*\(|\.addGrant\s*\(|\btoken\.identity\s*=|\bTWILIO_[A-Z_]+\b|${Q}/token\b`],
   ['rest-api', String.raw`require\(\s*${Q}twilio${Q}\s*\)\s*\(|new\s+Twilio\s*\(|recordingRules|\bcompositions?\b|statusCallback|\.video\.(?:v1\.)?(?:rooms|recordings|compositions|compositionHooks)`],
   ['twilio-url', String.raw`(?<!sdk\.)twilio\.com|(?<!media\.)twiliocdn\.com|twil\.io`],
 
   // Room and connection
   ['is-supported', String.raw`\bisSupported\b`],
   ['logger', String.raw`\bLogger\.getLogger\(|\.getLogger\(\s*${Q}twilio-video|\b\w*[Ll]ogger\.setLevel\(`],
-  ['connect', String.raw`\b(?:Video\.)?connect\(\s*[\w.$"\x27\x60]*[Tt]oken|\bname\s*:\s*(?:\w*[Rr]oom\w*|${Q}[^"\x27\x60]*room[^"\x27\x60]*${Q})|\.name\s*=\s*\w*[Rr]oom\w*|\btracks\s*:\s*\[\s*\]`],
-  ['disconnect', String.raw`\b\w*[Rr]oom\w*\.disconnect\s*\(`],
-  ['room-name', String.raw`\b\w*[Rr]oom\w*\.(?:name|sid)\b`],
-  ['room-state', String.raw`\b\w*[Rr]oom\w*\.state\b`],
+  ['connect', String.raw`\b(?:Video\.)?connect\(\s*[\w.$"\x27\x60]*[Tt]oken|\bVideo\.connect\b(?!\s*\()|\bname\s*:\s*(?:\w*[Rr]oom\w*|${Q}[^"\x27\x60]*room[^"\x27\x60]*${Q})|\.name\s*=\s*\w*[Rr]oom\w*|\btracks\s*:\s*\[\s*\]`],
+  ['disconnect', String.raw`\b\w*[Rr]oom\w*[!?]?\.disconnect\b`],
+  ['room-name', String.raw`\b\w*[Rr]oom\w*[!?]?\.(?:name|sid)\b`],
+  ['room-state', String.raw`\b\w*[Rr]oom\w*[!?]?\.state\b`],
   ['connect-region', String.raw`\bregion\s*:`],
   ['room-disconnected', NOT_ON_PARTICIPANT + on('disconnected')],
   ['room-reconnecting', NOT_ON_PARTICIPANT + on('reconnecting|reconnected')],
@@ -58,29 +59,29 @@ const RULES = [
   ['participant-reconnecting', on('participantReconnecting|participantReconnected') + '|' + ON_PARTICIPANT + on('reconnecting|reconnected')],
 
   // Local media
-  [['local-tracks', 'preview-tracks'], String.raw`\b(?:createLocalTracks|createLocalAudioTrack|createLocalVideoTrack)\s*\(`],
+  [['local-tracks', 'preview-tracks'], String.raw`\b(?:createLocalTracks|createLocalAudioTrack|createLocalVideoTrack)\s*[(:]|\.(?:createLocalTracks|createLocalAudioTrack|createLocalVideoTrack)\b`],
   ['local-tracks', String.raw`\btracks\s*:\s*\[?\s*(?!\w*[Dd]ata)[A-Za-z_$]`],
   ['track-from-media', String.raw`new\s+(?:Video\.)?LocalAudioTrack\s*\(`],
   [['track-from-media', 'screen-share'], String.raw`new\s+(?:Video\.)?LocalVideoTrack\s*\(`],
   ['screen-share', String.raw`\.getDisplayMedia\s*\(`],
   ['device-options', String.raw`\bdeviceId\s*[:=]\s*\{|(?<!\$)\{\s*deviceId\s*\}`],
   ['capture-options', String.raw`\bvideo\s*:\s*\{[^}]*\b(?:width|height|frameRate)\b`],
-  ['publish-track', String.raw`\b(?:un)?publishTracks?\s*\(`],
-  ['local-track-published', String.raw`\b\w*[Ll]ocalParticipant` + on('trackPublished|trackPublicationFailed')],
-  ['track-enable', String.raw`\.(?:enable|disable)\s*\(`],
-  ['track-restart', String.raw`\.restart\s*\(`],
-  ['track-stop', String.raw`\b\w*[Tt]racks?\w*(?:\[[^\]]+\])?\.stop\s*\(`],
-  ['media-stream-track', String.raw`\.mediaStreamTrack\b`],
+  ['publish-track', String.raw`\b(?:un)?publishTracks?\b`],
+  ['local-track-published', String.raw`\b\w*[Ll]ocalParticipant` + on('trackPublished|trackUnpublished|trackPublicationFailed')],
+  ['track-enable', String.raw`(?<!noiseCancellation\??)\.(?:enable|disable)\b(?!d)`],
+  ['track-restart', String.raw`\.restart\b`],
+  ['track-stop', String.raw`\b\w*[Tt]racks?\w*(?:\[[^\]]+\])?[!?]?\.stop\b`],
+  ['media-stream-track', opt('mediaStreamTrack')],
 
   // Remote media
-  ['track-subscribed', String.raw`(?<![Ll]ocalParticipant)` + on('trackSubscribed|trackPublished|subscribed|trackSubscriptionFailed') + String.raw`|\bautomaticSubscription\b`],
-  ['track-unsubscribed', on('trackUnsubscribed|trackUnpublished|unsubscribed')],
-  ['publication', String.raw`\b\w*[Pp]ub(?:lication)?\w*\.(?:track|isSubscribed|trackSid)\b|\}\s*=\s*\w*[Pp]ublication\b|\{\s*track\b[^}]*\}\s*=|\]\.track\b`],
-  ['track-kind', String.raw`\b\w*(?:[Tt]rack|[Pp]ublication)\.kind\b`],
+  ['track-subscribed', String.raw`(?<![Ll]ocalParticipant\??)` + on('trackSubscribed|trackPublished|subscribed|trackSubscriptionFailed') + String.raw`|\bautomaticSubscription\b`],
+  ['track-unsubscribed', String.raw`(?<![Ll]ocalParticipant\??)` + on('trackUnsubscribed|trackUnpublished|unsubscribed')],
+  ['publication', String.raw`\b\w*[Pp]ub(?:lication)?\w*\.(?:track|isSubscribed|trackSid)\b|\btrackSid\s*:|\}\s*=\s*\w*[Pp]ublication\b|\{\s*track\b[^}]*\}\s*=|\]\.track\b`],
+  ['track-kind', String.raw`\b\w*(?:[Tt]rack|[Pp]ublication)\??\.kind\b|\.kind\s*[!=]==?\s*${Q}(?:audio|video|data)${Q}|\bkind\s*:\s*${Q}(?:audio|video|data)${Q}`],
   ['video-dimensions', String.raw`\.dimensions\b`],
-  ['track-name', String.raw`\.trackName\b|\b\w*[Tt]rack\.name\b`],
-  ['attach', String.raw`\.(?:attach|detach)\s*\(`],
-  ['remote-enabled', String.raw`\bisEnabled\b`],
+  ['track-name', String.raw`\.trackName\b|\btrackName\s*:|\b\w*[Tt]rack\.name\b`],
+  ['attach', String.raw`\.(?:attach|detach)\b`],
+  ['remote-enabled', String.raw`(?<!noiseCancellation\??)\.isEnabled\b|\bisEnabled\s*:|\.isTrackEnabled\b`],
   ['track-enabled-event', on('trackEnabled|trackDisabled|enabled|disabled')],
   ['track-started', on('trackStarted|started')],
   ['track-stopped', on('trackStopped|stopped')],
@@ -93,8 +94,8 @@ const RULES = [
   ['bandwidth-profile', opt('bandwidthProfile|clientTrackSwitchOffControl|contentPreferencesMode|maxSubscriptionBitrate|renderDimensions|trackSwitchOffMode|dominantSpeakerPriority|renderHints?') + String.raw`|\.setPriority\b|\.switch(?:On|Off)\s*\(|\.isSwitchedOff\b|\.setContentPreferences\s*\(|` + on('switchedOff|switchedOn|trackSwitchedOff|trackSwitchedOn')],
   ['codec-preferences', opt('preferredAudioCodecs|preferredVideoCodecs')],
   ['bitrate-caps', opt('maxAudioBitrate|maxVideoBitrate') + String.raw`|\.setParameters\s*\(`],
-  ['video-processors', String.raw`addProcessor|removeProcessor|VideoProcessor|\bprocessFrame\s*\(|\.processor\b|@twilio/video-processors`],
-  ['noise-cancellation', opt('noiseCancellation\\w*') + '|@twilio/krisp'],
+  ['video-processors', String.raw`\.(?:add|remove)Processor\b|\b(?:add|remove)Processor\s*:|VideoProcessor|\b[A-Z]\w*BackgroundProcessor\b|\bprocessFrame\s*\(|\.processor\b|@twilio/video-processors`],
+  ['noise-cancellation', opt('noiseCancellation\\w*') + String.raw`|\bnoiseCancellation\??\.\w+|@twilio/krisp`],
   ['stats', String.raw`\.getStats\s*\(|\b(?:local|remote)(?:Audio|Video)TrackStats\b`],
   ['error-codes', String.raw`\bTwilioError\b|\.code\s*===?\s*[25]\d{4}\b`],
   ['sdk-internals', String.raw`\b\w+\._signaling\b`],
@@ -105,6 +106,8 @@ const SCANNED = /\.(?:[cm]?js|jsx|ts|tsx|vue|svelte|astro|html?|ejs|hbs|json)$/;
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage']);
 const SKIP_FILES = new Set(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml']);
 const COMMENT = /^\s*(?:\/\/|\/\*|\*|<!--)/;
+// The title of a test (`it('should call track.stop', …)`) names APIs without using them: blank it before matching.
+const TEST_TITLE = /^(\s*(?:it|test|describe|context)(?:\.(?:only|skip|todo|concurrent))?\(\s*)(["'`])(?:\\.|(?!\2)[^\\])*\2/;
 
 // Reads ID → { status, recipe } from every table in mapping.md that has ID and Status columns.
 export function readMapping(path = MAPPING) {
@@ -178,7 +181,8 @@ export function scan(root) {
     const before = hits.length;
     buf.toString('utf8').split(/\r?\n/).forEach((text, i) => {
       if (COMMENT.test(text)) return;
-      const ids = [...new Set(RULES.filter(([, re]) => re.test(text)).flatMap(([ruleIds]) => ruleIds))];
+      const matched = text.replace(TEST_TITLE, '$1$2$2');
+      const ids = [...new Set(RULES.filter(([, re]) => re.test(matched)).flatMap(([ruleIds]) => ruleIds))];
       if (!ids.length) return;
       if (IMPORT_RE.test(text) && !file.endsWith('.json')) imports = true;
       const code = text.trim();

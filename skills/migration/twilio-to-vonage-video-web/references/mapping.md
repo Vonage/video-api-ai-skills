@@ -75,12 +75,12 @@ Background for reading the tables below. Not matched against scanner hits.
 | `participant-connected` | `room.on('participantConnected')` | `session.on('connectionCreated')`. It also fires for existing connections and for your own connection on connect, so skip `event.connection.connectionId === session.connection.connectionId`. | `recipe` | `event-handling` |
 | `participant-disconnected` | `room.on('participantDisconnected')` | `session.on('connectionDestroyed')` | `recipe` | `event-handling` |
 | `track-subscribed` | `trackPublished` / `trackSubscribed` / publication `subscribed` / `trackSubscriptionFailed`; option `automaticSubscription` | `session.on('streamCreated')`, then `session.subscribe(event.stream, ...)`; failures arrive in the `subscribe` callback. Vonage never subscribes automatically. `streamCreated` fires once per stream (audio and video together), not once per track, so handlers that branch on `track.kind` must be restructured. | `recipe` | `subscribe` |
-| `track-unsubscribed` | `trackUnpublished` / `trackUnsubscribed` / publication `unsubscribed` | `session.on('streamDestroyed')` | `recipe` | `subscribe` |
+| `track-unsubscribed` | `trackUnpublished` / `trackUnsubscribed` on a remote participant or the room, publication `unsubscribed` | `session.on('streamDestroyed')` | `recipe` | `subscribe` |
 | `track-enabled-event` | Remote `trackEnabled` / `trackDisabled` | `session.on('streamPropertyChanged')` with `changedProperty` `hasAudio` or `hasVideo` | `recipe` | `mute-unmute` |
 | `track-started` | `trackStarted` / track `started` | Publisher or Subscriber `videoElementCreated` (or `mediaStreamAvailable`) | `recipe` | `subscribe` |
 | `track-stopped` | `trackStopped` / track `stopped` (for example the user ends a screen share from the browser) | Publisher `mediaStopped` | `direct` | |
 | `track-dimensions` | `trackDimensionsChanged` | Publisher or Subscriber `videoDimensionsChanged` | `direct` | |
-| `local-track-published` | `localParticipant.on('trackPublished')` / `trackPublicationFailed` | The `session.publish(publisher, cb)` callback, or Publisher `streamCreated` | `recipe` | `publish-unpublish` |
+| `local-track-published` | `localParticipant.on('trackPublished' \| 'trackUnpublished')` / `trackPublicationFailed` | The `session.publish(publisher, cb)` callback, or Publisher `streamCreated` / `streamDestroyed` | `recipe` | `publish-unpublish` |
 | `room-reconnecting` | `room.on('reconnecting')` / `room.on('reconnected')` | `session.on('sessionReconnecting')` / `session.on('sessionReconnected')` | `recipe` | `connect-disconnect` |
 | `room-disconnected` | `room.on('disconnected', (room, error))` | `session.on('sessionDisconnected', e)`. Treat `e.reason === 'clientDisconnected'` as a normal leave. Other reasons are `networkDisconnected`, `forceDisconnected`, `mediaIdle`, `serverRotation`. | `recipe` | `connect-disconnect` |
 
