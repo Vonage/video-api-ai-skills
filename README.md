@@ -2,22 +2,43 @@
 
 Skills that improve the interaction with Vonage SDK.
 
-Works with Claude Code, Codex, Cursor, GitHub Copilot, Windsurf, Kiro, and any other tool that
-reads [Agent Skills](https://agentskills.io).
-
-## Layout
-
-```
-skills/
-  sdk/        # general Vonage Video SDK usage
-  migration/  # moving from other providers (e.g. Twilio) to Vonage
-  credentials/ # API credentials related (e.g. validating API key/secret)
-```
-
-Each skill is a folder with a `SKILL.md`. Skill names must be unique across all groups, because
-installed skills share one namespace.
+Ships as a **Claude Code plugin** (`vonage-video`) and as plain [Agent Skills](https://agentskills.io),
+so it also works with Codex, Cursor, GitHub Copilot, Windsurf, Kiro, and any other tool that reads
+them.
 
 ## Install
+
+### Claude Code
+
+```
+/plugin marketplace add Vonage/video-api-ai-skills
+/plugin install vonage-video@vonage
+```
+
+Or from a shell: `claude plugin marketplace add Vonage/video-api-ai-skills`, then
+`claude plugin install vonage-video@vonage`.
+
+Skills are namespaced by the plugin, e.g. `/vonage-video:vonage-video-screenshare`. Claude also
+loads them on its own when a task matches their description.
+
+To turn the plugin on for everyone working in a project, commit this to the project's
+`.claude/settings.json`. Claude Code adds the marketplace once a collaborator trusts the folder; if
+the plugin doesn't load, they run `claude plugin install vonage-video@vonage --scope project` once:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "vonage": {
+      "source": { "source": "github", "repo": "Vonage/video-api-ai-skills" }
+    }
+  },
+  "enabledPlugins": {
+    "vonage-video@vonage": true
+  }
+}
+```
+
+### Other agents
 
 | Scope | Command |
 |---|---|
@@ -29,14 +50,62 @@ For Kiro, pass `-a kiro-cli` to install into `.kiro/skills/`.
 
 ## Available skills
 
-| Skill | Group | Type | Covers |
+| Skill | Area | Type | Covers |
 |---|---|---|---|
-| [`vonage-video`](skills/sdk/vonage-video/SKILL.md) | sdk | base | Session/publisher/subscriber model, tokens, terminal-vs-transient lifecycle, teardown, publish state |
-| [`vonage-video-account-setup`](skills/sdk/vonage-video-account-setup/SKILL.md) | sdk | task | Sign-up, trial limits, Video application and credentials, Vonage CLI, callbacks, checking the setup |
-| [`vonage-video-screenshare`](skills/sdk/vonage-video-screenshare/SKILL.md) | sdk | task | Screen publisher swap, capture configuration, restoring the camera |
-| [`vonage-video-signaling`](skills/sdk/vonage-video-signaling/SKILL.md) | sdk | task | In-session messaging, the echo rule, delivery during reconnection |
-| [`vonage-video-quality`](skills/sdk/vonage-video-quality/SKILL.md) | sdk | task | Media statistics, cumulative-counter deltas, stopping pollers on disconnect |
-| [`twilio-to-vonage-video-web`](skills/migration/twilio-to-vonage-video-web/SKILL.md) | migration | workflow | Twilio Video web app → Vonage: detect, analyze, plan, approval, apply, report |
+| [`vonage-video`](plugins/vonage-video/skills/vonage-video/SKILL.md) | sdk | base | Session/publisher/subscriber model, tokens, terminal-vs-transient lifecycle, teardown, publish state |
+| [`vonage-video-account-setup`](plugins/vonage-video/skills/vonage-video-account-setup/SKILL.md) | sdk | task | Sign-up, trial limits, Video application and credentials, Vonage CLI, callbacks, checking the setup |
+| [`vonage-video-screenshare`](plugins/vonage-video/skills/vonage-video-screenshare/SKILL.md) | sdk | task | Screen publisher swap, capture configuration, restoring the camera |
+| [`vonage-video-signaling`](plugins/vonage-video/skills/vonage-video-signaling/SKILL.md) | sdk | task | In-session messaging, the echo rule, delivery during reconnection |
+| [`vonage-video-quality`](plugins/vonage-video/skills/vonage-video-quality/SKILL.md) | sdk | task | Media statistics, cumulative-counter deltas, stopping pollers on disconnect |
+| [`opentok-credentials-validator`](plugins/vonage-video/skills/opentok-credentials-validator/SKILL.md) | credentials | tool | Checks an OpenTok API key/secret, session ID and client token with a bundled script |
+| [`twilio-to-vonage-video-web`](plugins/vonage-video/skills/twilio-to-vonage-video-web/SKILL.md) | migration | workflow | Twilio Video web app → Vonage: detect, analyze, plan, approval, apply, report |
 
-**Planned:** Twilio → Vonage migration skills (`skills/migration/`).
+## Layout
 
+```
+.claude-plugin/
+  marketplace.json          # makes this repo a Claude Code plugin marketplace ("vonage")
+skills.sh.json              # tells `npx skills` where the skills live
+plugins/
+  vonage-video/             # the plugin
+    .claude-plugin/
+      plugin.json           # plugin manifest (name, version, metadata)
+    skills/
+      <skill-name>/
+        SKILL.md
+        references/ scripts/ assets/   # optional, per skill
+docs/
+  sdk-skills.md             # rules for SDK skills (vonage-video-*)
+  migration-skills.md       # rules and workflow for migration skills
+```
+
+Skills are the single source of truth: every agent reads the same `skills/<name>/SKILL.md`, and
+only the manifests are tool-specific. A plugin can only load files inside its own folder, so
+skills live in the plugin rather than being referenced from elsewhere. Skill names must be
+unique, because installed skills share one namespace.
+
+## Developing
+
+Add a skill as `plugins/vonage-video/skills/<skill-name>/SKILL.md`, follow the rules for its area
+in `docs/`, and add it to the table above. Nothing needs registering: the plugin and `npx skills`
+both discover every folder under `skills/`.
+
+Try the plugin from a clone without installing it:
+
+```bash
+claude --plugin-dir ./plugins/vonage-video
+```
+
+Or add the clone as a marketplace (`/plugin marketplace add ./`), which loads the plugin in place
+so edits apply on `/reload-plugins`.
+
+Check the manifests before opening a PR. CI runs the same checks, plus a skill-folder check, in
+[`.github/workflows/validate-plugin.yml`](.github/workflows/validate-plugin.yml):
+
+```bash
+claude plugin validate .
+claude plugin validate ./plugins/vonage-video
+```
+
+Users only receive a new plugin release when `version` in
+`plugins/vonage-video/.claude-plugin/plugin.json` changes, so bump it when releasing skill changes.
