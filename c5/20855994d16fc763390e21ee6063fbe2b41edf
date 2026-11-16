@@ -1,0 +1,42 @@
+README.md
+  h_4202290f411bdc 14,35,41
+skills/credentials/opentok-credentials-validator/opentok-credentials-validator.sh
+  h_4202290f411bdc 1-295
+skills/migration/twilio-to-vonage-video-web/SKILL.md
+  h_4202290f411bdc 139
+skills/migration/twilio-to-vonage-video-web/references/recipe-connect-disconnect.md
+  h_4202290f411bdc 317-318
+skills/migration/twilio-to-vonage-video-web/references/recipe-data-messages.md
+  h_4202290f411bdc 454-455
+skills/migration/twilio-to-vonage-video-web/references/recipe-device-switching.md
+  h_4202290f411bdc 1-385
+skills/migration/twilio-to-vonage-video-web/references/recipe-event-handling.md
+  h_4202290f411bdc 293-294
+skills/migration/twilio-to-vonage-video-web/references/recipe-mute-unmute.md
+  h_4202290f411bdc 398-399
+skills/migration/twilio-to-vonage-video-web/references/recipe-publish-unpublish.md
+  h_4202290f411bdc 19,149-154,200,210,216-217,230-231,237
+skills/migration/twilio-to-vonage-video-web/references/recipe-reconnection.md
+  h_4202290f411bdc 314-315,320
+skills/migration/twilio-to-vonage-video-web/references/recipe-screen-share.md
+  h_4202290f411bdc 415-416
+skills/migration/twilio-to-vonage-video-web/references/recipe-subscribe.md
+  h_4202290f411bdc 227-228
+skills/sdk/README.md
+  h_4202290f411bdc 9-12
+skills/sdk/vonage-video-account-setup/SKILL.md
+  h_4202290f411bdc 1-216
+skills/sdk/vonage-video/SKILL.md
+  h_4202290f411bdc 37-38,259-261
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c520855994d16fc763390e21ee6063fbe2b41edf",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
