@@ -1,0 +1,28 @@
+.github/workflows/validate-plugin.yml
+  s_ead89d72451272::t_6f08508258dadd 80-82,86,88
+  s_ead89d72451272::t_e14b5027fdec7e 1-53,56-79,83-84,87,89
+  s_ead89d72451272::t_d978fec2d97095 85
+  s_ead89d72451272::t_09aa59a7fba6fd 54-55
+docs/sdk-skills.md
+  s_ead89d72451272::t_4fcb69d240fa89 1-12
+plugins/vonage-video/.claude-plugin/plugin.json
+  s_ead89d72451272::t_374ca60a33316d 1-14
+docs/migration-skills.md
+  s_ead89d72451272::t_94a7298d4ef678 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6f2056df0f0b0d1fc124a4496c42f7ce469513c2",
+  "prompts": {},
+  "sessions": {
+    "s_ead89d72451272": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af5e52ee-1f5c-41c3-afd7-7dd1eed8b61d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
