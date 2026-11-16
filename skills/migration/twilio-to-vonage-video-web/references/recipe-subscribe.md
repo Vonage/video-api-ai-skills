@@ -20,7 +20,7 @@ Participant join and leave (`participant-connected`, `participant-disconnected`,
 | `track-kind` | `track.kind`, `publication.kind` | Selectors and branches built from the kind (`` `div#${sid} > ${track.kind}` ``). |
 | `track-started` | `.on('trackStarted' \| 'started')` | Code that waits for the first frame before showing a video. |
 
-Nearby IDs ported elsewhere: `participant-connected`, `participant-disconnected`, `participants` are `recipe-event-handling.md`; `identity` and `participant-sid` are `direct`; `track-enabled-event` (remote mute) is `recipe-mute-unmute.md`; `bandwidth-profile` (`setPriority` in the quickstart's pinning) and `dominant-speaker` are `decide` rows.
+Nearby IDs ported elsewhere: `participant-connected`, `participant-disconnected`, `participants` are `recipe-event-handling.md`; `identity` and `participant-sid` are `direct`; `track-enabled-event` (remote mute) is `recipe-mute-unmute.md`; `bandwidth-profile` (`setPriority` in the quickstart's pinning) is a `decide` row; `dominant-speaker` is a `decide` row ported with `recipe-dominant-speaker.md`.
 
 ## Before (Twilio)
 
