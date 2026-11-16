@@ -395,6 +395,8 @@ General mapping for other apps:
 
 ## Check it works
 
+These steps use the buttons and names of the `examples/localmediacontrols` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
+
 1. Open the page in tab A, then open the same URL, including `?room=`, in tab B (or another browser). Each tab shows the other in RemoteParticipant View. Mute audio in A. B hears nothing, and B's container gets the `audio-muted` class. A's microphone indicator stays on. Unmute: B hears A again.
 2. Disable video in A. A's camera light turns off, and B's tile for A hides its video while A's audio continues. Enable video: the camera light comes on, and B sees A's video again.
 3. Disable video in A, open the camera in another app (or unplug it), then click Enable Video in A. A logs `Could not turn the camera on`, the button still says Enable Video, and B still sees A's video as off.

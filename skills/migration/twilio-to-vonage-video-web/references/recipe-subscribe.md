@@ -224,6 +224,8 @@ General mapping for other apps:
 
 ## Check it works
 
+These steps use the buttons and names of the `quickstart` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
+
 1. Open the app in two browsers (or a normal and a private window) and join the same room. Each sees the other's video in a thumbnail and hears their audio. Use headphones or mute one side to avoid feedback.
 2. Join a room where someone is already publishing. Their video appears without them doing anything (existing streams arrive as `streamCreated`).
 3. Click the other participant's thumbnail. Their video shows on the main stage, and their audio does not play twice.

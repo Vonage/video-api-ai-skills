@@ -290,6 +290,8 @@ Errors:
 
 ## Check it works
 
+These steps use the buttons and names of the `quickstart` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
+
 1. Join from browser A, then from B. A shows B's container; B shows A's. Neither shows a container for itself twice: `document.querySelectorAll('#participants > .participant').length` is 2 in each.
 2. Join from a third browser C, then close C's tab. Within a few seconds C's container disappears from A and B.
 3. In A, click B's thumbnail to pin B on the main stage, then leave from B. A's main stage switches to A's own video.

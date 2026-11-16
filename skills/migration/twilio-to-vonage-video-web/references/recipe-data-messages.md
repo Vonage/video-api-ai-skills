@@ -451,6 +451,8 @@ General mapping for other apps:
 
 ## Check it works
 
+These steps use the buttons and names of the `examples/datatracks` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
+
 1. Open the page in tab A and tab B (or two browsers) and click Connect to Room in both. Submit is enabled in each once connected. A shows `<B's identity>: has connected`.
 2. Send `hello` from A. A shows it once, labelled with A's identity. B shows it once, labelled with A's identity. Send from B: the same the other way round.
 3. Paste 9000 characters into A's message box and submit. A marks the message `(not sent)` and logs `OT_INVALID_PARAMETER`. B shows nothing.

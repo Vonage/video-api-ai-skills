@@ -311,8 +311,10 @@ General mapping for other apps:
 
 ## Check it works
 
+These steps use the buttons and names of the `examples/remotereconnection` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
+
 1. Open the page in tab A, then open the same URL, including `?room=`, on another computer or phone, B. Each Local View shows its own camera, and each Remote View shows the other. Both states say Connected. The Simulate Reconnection buttons are gone.
 2. Turn B's network off (Wi-Fi off or cable out) for about 10 seconds, then back on. B's Local View state shows Reconnecting, then Connected. A's Remote View shows Reconnecting while B's video is frozen, then Connected when it resumes. A's Local View stays Connected.
 3. Turn B's network off and leave it off. Once the platform reports B gone (`networkDisconnected`), A's Remote View element is removed and its state goes back to the initial Connected.
 4. Turn A's own network off for a few seconds. A's Local View shows Reconnecting, then Connected; A's Remote View may show Reconnecting too, as described above.
-5. Re-run `detect.mjs`. No `participant-reconnecting` or `participant-state` hits remain in the ported files. `subscriber.on('disconnected', …)` in `helpers.js` still matches `room-disconnected`: it is Vonage code, so list it as allowed in the plan's Verification plan.
+5. Re-run `detect.mjs`. No `participant-reconnecting` or `participant-state` hits remain in the ported files. `subscriber.on('disconnected', …)` still matches `room-disconnected`: it is Vonage code, so list it as allowed in the plan's Verification plan.

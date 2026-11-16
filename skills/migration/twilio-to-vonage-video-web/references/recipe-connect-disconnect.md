@@ -314,6 +314,8 @@ Where code reads `room.state` outside these handlers, keep the last value passed
 
 ## Check it works
 
+These steps use the buttons and names of the `quickstart` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
+
 1. With `VONAGE_APPLICATION_ID` and `VONAGE_PRIVATE_KEY` set, start the server. Request `/token?identity=alice&roomName=demo` twice: both responses have the same `sessionId` and contain `applicationId`, `sessionId`, `token`, `identity`. A different `roomName` gets a different `sessionId`. Requests missing either parameter get a 400.
 2. Open the app and join `demo`. There are no console errors, and `window.room.connection.connectionId` is set.
 3. Join `demo` from a second browser or profile. `window.room.sessionId` is the same in both. Once `recipe-publish-unpublish.md` and `recipe-subscribe.md` are applied, each side also sees and hears the other.

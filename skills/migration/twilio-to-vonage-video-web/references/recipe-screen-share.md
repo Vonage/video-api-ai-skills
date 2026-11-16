@@ -412,6 +412,8 @@ General mapping for other apps:
 
 ## Check it works
 
+These steps use the buttons and names of the `examples/screenshare` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
+
 1. Open the page in tab A, then open the same URL, including `?room=`, in tab B (or another browser).
 2. In A, click Capture Screen and pick a window. A's Local Screen shows it, the button changes to Stop Screen Capture, and B's Remote Screen shows the window.
 3. In A, click Stop Screen Capture. The browser's sharing indicator turns off, A's preview clears, the buttons swap back, and B's Remote Screen shows the placeholder again.
