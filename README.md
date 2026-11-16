@@ -57,7 +57,6 @@ For Kiro, pass `-a kiro-cli` to install into `.kiro/skills/`.
 | [`vonage-video-screenshare`](plugins/vonage-video/skills/vonage-video-screenshare/SKILL.md) | sdk | task | Screen publisher swap, capture configuration, restoring the camera |
 | [`vonage-video-signaling`](plugins/vonage-video/skills/vonage-video-signaling/SKILL.md) | sdk | task | In-session messaging, the echo rule, delivery during reconnection |
 | [`vonage-video-quality`](plugins/vonage-video/skills/vonage-video-quality/SKILL.md) | sdk | task | Media statistics, cumulative-counter deltas, stopping pollers on disconnect |
-| [`opentok-credentials-validator`](plugins/vonage-video/skills/opentok-credentials-validator/SKILL.md) | credentials | tool | Checks an OpenTok API key/secret, session ID and client token with a bundled script |
 | [`twilio-to-vonage-video-web`](plugins/vonage-video/skills/twilio-to-vonage-video-web/SKILL.md) | migration | workflow | Twilio Video web app → Vonage: detect, analyze, plan, approval, apply, report |
 
 ## Layout
@@ -74,6 +73,8 @@ plugins/
       <skill-name>/
         SKILL.md
         references/ scripts/ assets/   # optional, per skill
+    scripts/
+      opentok-credentials-validator.sh # checks an OpenTok API key/secret, session ID and token
 docs/
   sdk-skills.md             # rules for SDK skills (vonage-video-*)
   migration-skills.md       # rules and workflow for migration skills
