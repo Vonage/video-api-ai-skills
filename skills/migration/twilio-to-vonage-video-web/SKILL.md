@@ -133,7 +133,7 @@ Port in the plan's Order of changes, which follows the steps below. For each Fil
 7. `attach` → the rendering pattern in `references/mapping.md`.
 8. `track-enable`, `track-stop`, `publish-track` → publisher controls.
 9. `disconnect` and `room-disconnected`.
-10. Open decisions: port the ones answered with the Vonage option; apply the MIGRATION-GAP rule to the rest and to every `none` row.
+10. Open decisions: port the ones answered with the Vonage option, using the row's recipe if it has one; apply the MIGRATION-GAP rule to the rest and to every `none` row.
 11. Remove remaining Twilio strings that affect behavior (env var names, error handling). Leave branding and docs for the report.
 
 Recipes are worked examples, not templates. Their Before code is Twilio's `video-quickstart-js` sample (plain JavaScript and jQuery), and their After code is that sample ported. The app being migrated will have other file names, function names, UI code, and state management. Take from a recipe the Vonage calls, the order of events, the cleanup, and the pitfalls; find the app's matching code by the mapping IDs and the recipe's Detection table, not by the sample's file or function names; and write the port in the app's own framework (for example React state and refs instead of jQuery containers). A recipe's Check it works steps name the example's buttons and elements; check the same behavior with the app's own UI.
