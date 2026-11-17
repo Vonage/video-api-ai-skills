@@ -8,22 +8,23 @@ them.
 
 ## Install
 
-### Claude Code
+Two ways, pick one:
+
+- **Claude Code plugin** (recommended for Claude Code): updates, one-command team setup.
+- **`npx skills`** (any agent, including Claude Code): copies skills into your project.
+
+### Claude Code plugin
 
 ```
 /plugin marketplace add Vonage/video-api-ai-skills
 /plugin install vonage-video@vonage
 ```
 
-Or from a shell: `claude plugin marketplace add Vonage/video-api-ai-skills`, then
-`claude plugin install vonage-video@vonage`.
+Skills are namespaced, e.g. `/vonage-video:vonage-video-screenshare`, and Claude also uses them
+on its own when a task matches. To update, run `/plugin marketplace update vonage`.
 
-Skills are namespaced by the plugin, e.g. `/vonage-video:vonage-video-screenshare`. Claude also
-loads them on its own when a task matches their description.
-
-To turn the plugin on for everyone working in a project, commit this to the project's
-`.claude/settings.json`. Claude Code adds the marketplace once a collaborator trusts the folder; if
-the plugin doesn't load, they run `claude plugin install vonage-video@vonage --scope project` once:
+To turn the plugin on for a whole project team, commit this to the project's `.claude/settings.json`
+(if it doesn't load, run `claude plugin install vonage-video@vonage --scope project` once):
 
 ```json
 {
@@ -38,15 +39,16 @@ the plugin doesn't load, they run `claude plugin install vonage-video@vonage --s
 }
 ```
 
-### Other agents
+### Any agent (`npx skills`)
 
 | Scope | Command |
 |---|---|
-| One skill | `npx skills add Vonage/video-api-ai-skills --skill vonage-video` |
 | All skills | `npx skills add Vonage/video-api-ai-skills` |
+| One skill | `npx skills add Vonage/video-api-ai-skills --skill vonage-video` |
 | Globally | `npx skills add Vonage/video-api-ai-skills -g` |
+| Claude Code only | `npx skills add Vonage/video-api-ai-skills -a claude-code` |
 
-For Kiro, pass `-a kiro-cli` to install into `.kiro/skills/`.
+For Kiro, use `-a kiro-cli`. To update, run `npx skills update`.
 
 ## Available skills
 
