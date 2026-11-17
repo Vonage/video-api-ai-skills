@@ -27,12 +27,38 @@ credential values into chat.
 | Current Vonage Video | The user has a Vonage Application ID and private-key file, using `VONAGE_APPLICATION_ID` and `VONAGE_PRIVATE_KEY` | `skills/credentials/credentials-validator/scripts/vonage-credentials-validator.sh` |
 
 If both credential models are configured, ask which application or project to validate. Do not
-silently choose one. If neither model is configured, explain the required variable names and ask
-the user to configure them in their own shell.
+silently choose one. If neither model is configured, explain the required credential names and how to obtain them
+before asking for a live check.
 
 The Application ID and private key model is the current Vonage Video model. The API key and
 secret model is the legacy OpenTok model. Do not recommend replacing an Application ID with an
 API key, or using an API key and secret to create current Video tokens.
+
+## Help the developer prepare a credential model
+
+Explain that the developer can configure values locally and that the validator checks whether they
+work without displaying them. Provide placeholder-only examples when setup help is needed:
+
+```bash
+# Current Vonage Video model
+export VONAGE_APPLICATION_ID='<application-id>'
+export VONAGE_PRIVATE_KEY="$HOME/.config/vonage/private.key"
+
+# Legacy OpenTok model
+export OPENTOK_API_KEY='<numeric-api-key>'
+export OPENTOK_API_SECRET='<api-secret>'
+```
+
+Explain that these exports affect only the current shell. Do not tell the developer to commit
+secrets, private keys, or `.env` files. If they want persistent configuration on macOS, explain
+that they can add the exports to their own `~/.zshrc`, while keeping the private key outside the
+repository and restricting its permissions. Never read or print the resulting values.
+
+Before a live check, perform a local preflight without showing secret values. Check that the
+required variables are set, the selected script exists, Bash is available, required tools such as
+`curl` and `openssl` are available, and the current private-key path exists and is readable. The
+current private key must be an unencrypted PKCS#8 PEM file. Run the validator from the repository
+root. Report a local setup problem and its fix before asking for live-validation confirmation.
 
 ## Run the validator
 
@@ -124,8 +150,57 @@ response bodies, or authorization headers.
 
 A successful local decode or format check does not prove that a token's signature or permissions
 will work for every operation. A live API check is authoritative only for the endpoint and
-credential model it exercises. Network timeouts and 5xx responses should be reported as
-inconclusive rather than as proof that the credentials are invalid.
+credential model it exercises.
+
+## Help obtain the correct credentials
+
+Credential validation must include practical remediation, not only a pass/fail result. For missing,
+partial, malformed, mismatched, expired, or rejected credentials:
+
+1. Identify the exact missing or invalid item using its variable name, file-path requirement, or
+   safe validator message. Never repeat its value.
+2. State which credential model applies. Keep legacy OpenTok API key and secret credentials
+   separate from the current Vonage Application ID and private-key credentials.
+3. Explain what the user must do to obtain or regenerate the credential. For current Video
+   credentials, tell the user to create or select the Vonage application in the Vonage dashboard,
+   open its Video credentials, copy the Application ID, and download its private key. For legacy
+   OpenTok credentials, tell the user to open the OpenTok project and retrieve its API key and
+   secret. Do not imply that one model can replace the other.
+4. Explain where each value belongs: an environment variable for IDs and secrets, and a local
+   readable file path for the current private key. Never include real credential values.
+5. Provide the relevant official documentation link from the frontmatter. Use the current Video
+   authentication guide for Application ID and private-key credentials, and the legacy OpenTok
+   credentials-validator guide for API key and secret credentials.
+6. Distinguish a credential problem from an inconclusive network or service failure. For an
+   inconclusive result, explain that the user should retry when the documented endpoint is
+   available instead of rotating credentials based only on that result.
+
+When all required checks pass, state that the credentials are valid only for the tested credential
+model, endpoint, and checks. Explain any optional checks that were skipped and link to the relevant
+documentation if the user needs to obtain the optional credential.
+
+When a validator message matches a common setup problem, explain the direct next action:
+
+- `VONAGE_APPLICATION_ID is required`: copy the Application ID from the selected Vonage
+  application's Video credentials.
+- `VONAGE_PRIVATE_KEY path is not readable`: correct the local path or file permissions; do not
+  paste the private key into a command or chat.
+- `VONAGE_PRIVATE_KEY could not be parsed`: download the key again and verify that it is an
+  unencrypted PKCS#8 PEM file.
+- `Vonage Application ID or private key was rejected by the Video API`: verify that both values
+  came from the same Vonage application.
+- `OPENTOK_API_KEY and OPENTOK_API_SECRET are required`: retrieve both values from the same legacy
+  OpenTok project.
+- `OpenTok authentication rejected by the API`: verify that the API key and secret belong to the
+  selected legacy project and have not been rotated.
+- A token project or application mismatch: generate the token with credentials for the same
+  project or application as the session.
+- An unavailable endpoint or timeout: retry later and do not rotate credentials based only on an
+  inconclusive result.
+
+Use this first-run workflow: identify the credential model, perform the local preflight, explain
+and fix any setup issue, ask for confirmation, run the live validator, then report the result and
+the next concrete action.
 
 ## Answer documentation questions
 
