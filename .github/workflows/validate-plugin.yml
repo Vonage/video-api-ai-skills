@@ -1,0 +1,89 @@
+name: Validate plugin
+
+on:
+  pull_request:
+    paths:
+      - ".claude-plugin/**"
+      - "plugins/**"
+      - "skills.sh.json"
+      - ".github/workflows/validate-plugin.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".claude-plugin/**"
+      - "plugins/**"
+      - "skills.sh.json"
+      - ".github/workflows/validate-plugin.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DISABLE_AUTOUPDATER: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Validate marketplace
+        run: claude plugin validate . --strict
+
+      - name: Validate plugins
+        run: |
+          status=0
+          for dir in plugins/*/; do
+            echo "::group::${dir}"
+            claude plugin validate "$dir" --strict || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+      - name: Check skills
+        run: |
+          status=0
+          count=0
+          seen=""
+          for dir in plugins/*/skills/*/; do
+            dir="${dir%/}"
+            folder="$(basename "$dir")"
+            file="$dir/SKILL.md"
+            if [ ! -f "$file" ]; then
+              echo "::error file=$dir::Skill folder has no SKILL.md"
+              status=1
+              continue
+            fi
+            if [ "$(head -n1 "$file")" != "---" ]; then
+              echo "::error file=$file,line=1::SKILL.md must start with YAML frontmatter (---)"
+              status=1
+              continue
+            fi
+            name="$(awk 'NR>1 && /^---$/ {exit} NR>1 && sub(/^name:[[:space:]]*/, "") {print; exit}' "$file")"
+            description="$(awk 'NR>1 && /^---$/ {exit} NR>1 && /^description:[[:space:]]*[^[:space:]]/ {print "yes"; exit}' "$file")"
+            if [ "$name" != "$folder" ]; then
+              echo "::error file=$file::Frontmatter name '${name}' must match folder name '${folder}'"
+              status=1
+            fi
+            if [ -z "$description" ]; then
+              echo "::error file=$file::Frontmatter is missing a description"
+              status=1
+            fi
+            other="$(printf '%s\n' "$seen" | awk -F'\t' -v n="$folder" '$1 == n {print $2; exit}')"
+            if [ -n "$other" ]; then
+              echo "::error file=$file::Skill name '${folder}' is also used by ${other}"
+              status=1
+            fi
+            seen="${seen}${folder}"$'\t'"${dir}"$'\n'
+            count=$((count + 1))
+          done
+          echo "Checked ${count} skills"
+          exit $status

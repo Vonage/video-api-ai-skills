@@ -1,0 +1,17 @@
+{
+  "name": "vonage",
+  "description": "Vonage plugins for AI coding agents.",
+  "owner": {
+    "name": "Vonage",
+    "url": "https://github.com/Vonage"
+  },
+  "plugins": [
+    {
+      "name": "vonage-video",
+      "source": "./plugins/vonage-video",
+      "description": "Skills for building with the Vonage Video API and migrating from Twilio Video.",
+      "category": "development",
+      "tags": ["vonage", "video", "webrtc"]
+    }
+  ]
+}
