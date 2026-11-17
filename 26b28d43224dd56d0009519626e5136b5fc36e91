@@ -1,0 +1,39 @@
+skills/sdk/vonage-video/SKILL.md
+  s_c08018e994cc15::t_043d43cffbd8cd 266-268
+skills/migration/twilio-to-vonage-video-web/references/mapping.md
+  s_c08018e994cc15::t_87a29804ffe105 105
+skills/sdk/vonage-video-active-speaker/SKILL.md
+  s_c08018e994cc15::t_7472ecaef08e3b 113-114
+  s_c08018e994cc15::t_36fe95123b5413 1-112,115-140
+skills/migration/twilio-to-vonage-video-web/references/recipe-subscribe.md
+  s_c08018e994cc15::t_7172fc1155f412 23
+skills/migration/twilio-to-vonage-video-web/SKILL.md
+  s_c08018e994cc15::t_6deec1566b303b 136
+skills/migration/twilio-to-vonage-video-web/references/plan-template.md
+  s_c08018e994cc15::t_fd105390d0ac53 69
+README.md
+  s_c08018e994cc15::t_d9b2304029787d 38
+skills/migration/twilio-to-vonage-video-web/references/recipe-dominant-speaker.md
+  s_c08018e994cc15::t_e8e5d43922870c 283
+  s_c08018e994cc15::t_615e36a142196f 1-4,6-262,264-268,270-281,284-289
+  s_c08018e994cc15::t_a0a87826509ce1 269
+  s_c08018e994cc15::t_70eaa145767157 5
+  s_c08018e994cc15::t_64b6c246bd5f33 263
+  s_c08018e994cc15::t_42dfdbbde4a0f4 282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "26b28d43224dd56d0009519626e5136b5fc36e91",
+  "prompts": {},
+  "sessions": {
+    "s_c08018e994cc15": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_473deebe-9cba-4f43-a3c9-89ae8a44c375",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}

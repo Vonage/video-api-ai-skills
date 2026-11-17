@@ -1,0 +1,22 @@
+skills/migration/twilio-to-vonage-video-web/references/recipe-publish-unpublish.md
+  s_f6b8c379f29d97::t_4cd3e5e1415e59 119,139,142,175-176,178-179,209,214-215
+  s_f6b8c379f29d97::t_25aa6d92b42c38 111-112
+skills/migration/twilio-to-vonage-video-web/references/recipe-connect-disconnect.md
+  s_f6b8c379f29d97::t_4cc34a434bed72 304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "937dca49a5d5c4d8ceeb3a0081bbc69472e962ef",
+  "prompts": {},
+  "sessions": {
+    "s_f6b8c379f29d97": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3fbaa2a0-f2ac-4a2d-a19a-076cb3103acb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+skills/session-migration-archiving-backend/SKILL.md
+  s_811b08dfceaa12::t_95c21a7b5f59c1 325-329
+  s_811b08dfceaa12::t_c94172d8e95a74 65
+  h_2499cc15b3806e 14,197
+  s_811b08dfceaa12::t_772a0b4a851e78 35-40
+  s_811b08dfceaa12::t_3d19183a1af79e 41-43,62-64
+  s_811b08dfceaa12::t_3e439f8d240678 330-332
+  h_2499cc15b3806e 1-13,15-34,44-61,66-196,198-324,333-339
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "528a73382463fa274c4becf736da7126b5dba900",
+  "prompts": {},
+  "humans": {
+    "h_2499cc15b3806e": {
+      "author": "jorgesanmartin-vng <jorge.sanmartin@vonage.com>"
+    }
+  },
+  "sessions": {
+    "s_811b08dfceaa12": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_6ead15cf-fe89-4f69-a1c6-6103bdf9bede",
+        "model": "auto"
+      },
+      "human_author": "jorgesanmartin-vng <jorge.sanmartin@vonage.com>"
+    }
+  }
+}

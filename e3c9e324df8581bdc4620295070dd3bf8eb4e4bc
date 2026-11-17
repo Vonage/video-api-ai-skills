@@ -1,0 +1,22 @@
+skills/migration/twilio-to-vonage-video-web/references/recipe-event-handling.md
+  s_ec98b02ac8f5e4::t_6227be06f7a309 1-249,251-274,276-286,288-299
+  s_ec98b02ac8f5e4::t_ccedb0a9015f30 287
+  s_ec98b02ac8f5e4::t_6bac87b0303139 275
+  s_ec98b02ac8f5e4::t_cd52708345be4c 250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e3c9e324df8581bdc4620295070dd3bf8eb4e4bc",
+  "prompts": {},
+  "sessions": {
+    "s_ec98b02ac8f5e4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "abd55666-3238-4de5-8caa-4b25d9d0fd95",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}

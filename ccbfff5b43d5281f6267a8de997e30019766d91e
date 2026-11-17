@@ -1,0 +1,14 @@
+skills/migration/twilio-to-vonage-video-web/SKILL.md
+  h_4202290f411bdc 12-24,60,83,99-104,108,110-112,116-122,124,126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ccbfff5b43d5281f6267a8de997e30019766d91e",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}

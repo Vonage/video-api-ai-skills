@@ -1,0 +1,16 @@
+skills/migration/twilio-to-vonage-video-web/references/recipe-data-messages.md
+  h_4202290f411bdc 1-459
+skills/migration/twilio-to-vonage-video-web/references/recipe-reconnection.md
+  h_4202290f411bdc 1-318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4c29797c03b73edfc4db4ee7a655d777a840fc18",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}

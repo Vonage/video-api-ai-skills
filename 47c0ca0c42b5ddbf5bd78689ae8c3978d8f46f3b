@@ -1,0 +1,25 @@
+skills/sdk/vonage-video/SKILL.md
+  s_48d2c7fe1a774a::t_4bac56f8ec3497 1-251
+skills/sdk/vonage-video-signaling/SKILL.md
+  s_48d2c7fe1a774a::t_4bac56f8ec3497 1-88
+skills/sdk/vonage-video-quality/SKILL.md
+  s_48d2c7fe1a774a::t_4bac56f8ec3497 1-100
+skills/sdk/vonage-video-screenshare/SKILL.md
+  s_48d2c7fe1a774a::t_4bac56f8ec3497 1-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "47c0ca0c42b5ddbf5bd78689ae8c3978d8f46f3b",
+  "prompts": {},
+  "sessions": {
+    "s_48d2c7fe1a774a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f232636d-4437-4cee-a90f-ec54b145774b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}

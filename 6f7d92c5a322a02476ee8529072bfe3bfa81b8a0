@@ -1,0 +1,30 @@
+skills/migration/twilio-to-vonage-video-web/SKILL.md
+  s_388b8082c918ae::t_dbeb4bc6bb1fcf 50
+  s_388b8082c918ae::t_d0bf8b42e21f76 139
+  s_388b8082c918ae::t_caa7c621f1f37b 75,140
+skills/migration/twilio-to-vonage-video-web/references/recipe-mute-unmute.md
+  s_388b8082c918ae::t_dbeb4bc6bb1fcf 14
+  s_388b8082c918ae::t_c7e1388af6fe0a 5
+skills/migration/twilio-to-vonage-video-web/references/recipe-publish-unpublish.md
+  s_388b8082c918ae::t_dbeb4bc6bb1fcf 13,15,82,201,209,213,216
+  s_388b8082c918ae::t_c7e1388af6fe0a 5
+  s_388b8082c918ae::t_bd015c85880794 17
+skills/migration/twilio-to-vonage-video-web/references/mapping.md
+  s_388b8082c918ae::t_bd015c85880794 78,83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6f7d92c5a322a02476ee8529072bfe3bfa81b8a0",
+  "prompts": {},
+  "sessions": {
+    "s_388b8082c918ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7f9bcef9-79de-4599-ad20-1bfe65229be4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}

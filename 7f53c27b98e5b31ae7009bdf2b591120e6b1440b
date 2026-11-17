@@ -1,0 +1,14 @@
+skills/migration/README.md
+  h_4202290f411bdc 18,21-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7f53c27b98e5b31ae7009bdf2b591120e6b1440b",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}

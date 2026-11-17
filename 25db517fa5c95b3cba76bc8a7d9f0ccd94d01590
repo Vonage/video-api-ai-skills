@@ -1,0 +1,41 @@
+skills/session-migration-archiving-backend/SKILL.md
+  s_811b08dfceaa12::t_5e686f323d6e51 313-316,318-321,327-331
+  s_811b08dfceaa12::t_c28e188ae1f1e1 386-393
+  s_811b08dfceaa12::t_ba87f51b39e457 394-396
+  s_811b08dfceaa12::t_c0a2d3cc48449e 135-142
+  s_811b08dfceaa12::t_9e041998314627 288-293
+  s_811b08dfceaa12::t_7b0999fa4837ab 294-300,302-305,308-309
+  s_811b08dfceaa12::t_948762c493c685 167-171
+  s_811b08dfceaa12::t_62c6b8c157b23a 368-372,375-378,380
+  s_811b08dfceaa12::t_8c13a843ac8e37 159-165
+  s_811b08dfceaa12::t_6a73f49f1f5a7d 228
+  s_811b08dfceaa12::t_bbfbb88cd6567c 332-334
+  s_811b08dfceaa12::t_b1de3e6fca264a 46-48
+  s_811b08dfceaa12::t_550b209de584db 153-155
+  s_811b08dfceaa12::t_add8ea43cad2b6 227,229-238,242-248
+  s_811b08dfceaa12::t_c591b3cb19dc64 181-189
+  h_2499cc15b3806e 385
+  s_811b08dfceaa12::t_bf2ae5b85db4d3 408
+  s_811b08dfceaa12::t_ded558bef03cc5 275-279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "25db517fa5c95b3cba76bc8a7d9f0ccd94d01590",
+  "prompts": {},
+  "humans": {
+    "h_2499cc15b3806e": {
+      "author": "jorgesanmartin-vng <jorge.sanmartin@vonage.com>"
+    }
+  },
+  "sessions": {
+    "s_811b08dfceaa12": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_6ead15cf-fe89-4f69-a1c6-6103bdf9bede",
+        "model": "auto"
+      },
+      "human_author": "jorgesanmartin-vng <jorge.sanmartin@vonage.com>"
+    }
+  }
+}

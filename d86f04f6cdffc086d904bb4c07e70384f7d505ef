@@ -1,0 +1,35 @@
+skills/migration/README.md
+  s_f27d3f8fcf43f4::t_db4db7e3c4d403 9-64
+  s_f27d3f8fcf43f4::t_8c51f1bca7e8d1 6-8
+  s_f27d3f8fcf43f4::t_b884208f085f39 1-5
+skills/migration/twilio-to-vonage-video-web/scripts/detect.mjs
+  s_f27d3f8fcf43f4::t_f3943b421aa2d6 1-119
+skills/sdk/README.md
+  s_48d2c7fe1a774a::t_fb484ca982a59b 1-8
+skills/vera/README.md
+  s_48d2c7fe1a774a::t_eec6b2a1c02fc8 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d86f04f6cdffc086d904bb4c07e70384f7d505ef",
+  "prompts": {},
+  "sessions": {
+    "s_48d2c7fe1a774a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f232636d-4437-4cee-a90f-ec54b145774b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    },
+    "s_f27d3f8fcf43f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3debcc22-0350-40d7-ab54-375ad40dd044",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}

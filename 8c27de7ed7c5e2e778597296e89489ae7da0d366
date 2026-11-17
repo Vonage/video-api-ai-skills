@@ -1,0 +1,14 @@
+CODE_OF_CONDUCT.md
+  h_4202290f411bdc 1-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8c27de7ed7c5e2e778597296e89489ae7da0d366",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}

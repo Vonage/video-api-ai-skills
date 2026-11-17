@@ -1,0 +1,20 @@
+skills/migration/twilio-to-vonage-video-web/references/mapping.md
+  h_4202290f411bdc 12-15
+skills/migration/twilio-to-vonage-video-web/references/plan-template.md
+  h_4202290f411bdc 3-5,11-14,16-17,23-30,32-33,37-55,58-62,64-65,67-70,72,76-77,79-81,84-87,89-92,95
+skills/migration/twilio-to-vonage-video-web/references/report-template.md
+  h_4202290f411bdc 3,9,13,20
+skills/migration/twilio-to-vonage-video-web/scripts/detect.mjs
+  h_4202290f411bdc 9-10,12,173,178,188,190,197,206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "26d6a42827ddc911ea188c68a2106d14db450da3",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+skills/migration/twilio-to-vonage-video-web/assets/token-endpoint.js
+  s_e3205fca40f818::t_ed0c74d3647e6d 16-24
+skills/migration/twilio-to-vonage-video-web/assets/client.js
+  s_e3205fca40f818::t_4c4d17950fb135 5-6,12-13,16-37,39,41
+skills/migration/twilio-to-vonage-video-web/SKILL.md
+  s_e3205fca40f818::t_94240e1dec3b96 62
+  s_e3205fca40f818::t_84ca645f1c27d9 139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "750aebe7baa1fd4d37d233055211400cb2ac9e2d",
+  "prompts": {},
+  "sessions": {
+    "s_e3205fca40f818": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "11286d20-a8a0-41ab-aaf3-8b012580038a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
