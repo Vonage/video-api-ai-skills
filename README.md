@@ -60,6 +60,10 @@ For Kiro, use `-a kiro-cli`. To update, run `npx skills update`.
 | [`vonage-video-signaling`](plugins/vonage-video/skills/vonage-video-signaling/SKILL.md) | sdk | task | In-session messaging, the echo rule, delivery during reconnection |
 | [`vonage-video-quality`](plugins/vonage-video/skills/vonage-video-quality/SKILL.md) | sdk | task | Media statistics, cumulative-counter deltas, stopping pollers on disconnect |
 | [`vonage-video-active-speaker`](plugins/vonage-video/skills/vonage-video-active-speaker/SKILL.md) | sdk | task | Active speaker from audio levels, smoothing and hold times, clearing speaker state |
+| [`vonage-video-reconnection`](plugins/vonage-video/skills/vonage-video-reconnection/SKILL.md) | sdk | task | SDK-owned reconnection, server rotation and session migration, media path changes, disconnect reasons, safe rejoin |
+| [`vonage-video-go-live`](plugins/vonage-video/skills/vonage-video-go-live/SKILL.md) | production | workflow | Read-only readiness audit: SDK known issues, Application ID parity, test matrix, rollout; GO / NO-GO report |
+| [`vonage-video-diagnostics`](plugins/vonage-video/skills/vonage-video-diagnostics/SKILL.md) | production | workflow | Triage by failing stage, media path (ICE) evidence, minimal repro, support bundle without sharing source code |
+| [`vonage-video-enterprise-network`](plugins/vonage-video/skills/vonage-video-enterprise-network/SKILL.md) | production | workflow | Firewall allow lists, IP proxy (nginx sample), configurable TURN, allowed IP list, verification, customer IT doc |
 | [`twilio-to-vonage-video-web`](plugins/vonage-video/skills/twilio-to-vonage-video-web/SKILL.md) | migration | workflow | Twilio Video web app → Vonage: detect, analyze, plan, approval, apply, report |
 
 ## Layout
@@ -80,6 +84,12 @@ plugins/
       opentok-credentials-validator.sh # checks an OpenTok API key/secret, session ID and token
 docs/
   sdk-skills.md             # rules for SDK skills (vonage-video-*)
+  migration-skills.md       # rules for migration skills (<provider>-to-vonage-*)
+  production-skills.md      # rules for production skills, and what public skills must never contain
+evals/
+  scripts/                  # node --test evals/scripts/*.test.mjs: scanners, recorder, content rules
+  claude/                   # cases.json + build.mjs: generates the claude plugin eval suite in plugins/vonage-video/evals/
+  fixtures/                 # small fake projects the evals run against
   migration-skills.md       # rules and workflow for migration skills
 ```
 
@@ -103,12 +113,19 @@ claude --plugin-dir ./plugins/vonage-video
 Or add the clone as a marketplace (`/plugin marketplace add ./`), which loads the plugin in place
 so edits apply on `/reload-plugins`.
 
-Check the manifests before opening a PR. CI runs the same checks, plus a skill-folder check, in
+Check the manifests before opening a PR. CI runs the same checks, plus a skill-folder check and the script evals, in
 [`.github/workflows/validate-plugin.yml`](.github/workflows/validate-plugin.yml):
 
 ```bash
 claude plugin validate .
 claude plugin validate ./plugins/vonage-video
+```
+
+Then run the script and content evals (free, no API calls). See [`evals/README.md`](evals/README.md) for those
+and for the agent evals:
+
+```bash
+node --test evals/scripts/*.test.mjs
 ```
 
 Users only receive a new plugin release when `version` in
