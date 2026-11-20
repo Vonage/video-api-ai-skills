@@ -1,0 +1,20 @@
+plugins/vonage-video/skills/twilio-to-vonage-video-web/references/architecture.md
+  h_4202290f411bdc 1-98
+plugins/vonage-video/skills/twilio-to-vonage-video-web/references/report-template.md
+  h_4202290f411bdc 44-48
+plugins/vonage-video/skills/twilio-to-vonage-video-web/scripts/detect.mjs
+  h_4202290f411bdc 17,102-104,108-109,181,187,191,200,203,210,224
+plugins/vonage-video/skills/vonage-video/SKILL.md
+  h_4202290f411bdc 273-281
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "74c4be887465992bda4ea5f02a5d5735dd63f5d7",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
