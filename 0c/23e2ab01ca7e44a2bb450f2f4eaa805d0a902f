@@ -1,0 +1,20 @@
+plugins/vonage-video/skills/vonage-video-enterprise-network/assets/nginx-ip-proxy.conf
+  h_4202290f411bdc 1-71
+plugins/vonage-video/skills/vonage-video-enterprise-network/references/ip-proxy.md
+  h_4202290f411bdc 1-69
+plugins/vonage-video/skills/vonage-video-enterprise-network/references/turn-and-firewall.md
+  h_4202290f411bdc 1-69
+plugins/vonage-video/skills/vonage-video-enterprise-network/references/verify.md
+  h_4202290f411bdc 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0c23e2ab01ca7e44a2bb450f2f4eaa805d0a902f",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
