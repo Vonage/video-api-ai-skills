@@ -2,7 +2,7 @@
 
 Mapping IDs: `token`, `connect`, `disconnect`, `room-disconnected`, `room-reconnecting`, `room-state`, `room-name`
 Depends on: none. Apply this recipe first: every other recipe assumes a connected `session`.
-Source: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `server/index.js`, `quickstart/src/index.js`, `quickstart/src/joinroom.js`, `examples/reconnection/src/helpers.js`
+Worked example: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `server/index.js`, `quickstart/src/index.js`, `quickstart/src/joinroom.js`, `examples/reconnection/src/helpers.js`. Match the app's own code by the IDs in Detection, not by these file names.
 
 This recipe swaps the token endpoint, maps the room name to a `sessionId`, connects and disconnects, and ports the session lifecycle events. Publishing local media is `recipe-publish-unpublish.md`. Rendering remote media is `recipe-subscribe.md`.
 
@@ -11,7 +11,7 @@ This recipe swaps the token endpoint, maps the room name to a `sessionId`, conne
 | ID | Scanner matches | Also find by reading |
 |---|---|---|
 | `token` | Server: `"twilio"` in `package.json`, `require('twilio')`, `AccessToken`, `VideoGrant`, `toJwt(`, `.addGrant(`, `token.identity =`, `TWILIO_*`. Client: a quoted `'/token` path. | How the client reads the response (`response.text()`). Env var names in `.env.example`, README, and deploy config (the scanner skips hidden files). |
-| `connect` | `connect(token, …)`, `Video.connect(`, `name: roomName` and `.name = roomName` in connect options, `tracks: []` | Where the options object is built when it is not next to the call (the quickstart builds `connectOptions` in `index.js` and connects in `joinroom.js`). Callers that `await` the Room. |
+| `connect` | `connect(token, …)`, `Video.connect(`, `name: roomName` and `.name = roomName` in connect options, `tracks: []` | Where the options object is built when it is not next to the call (often another module, such as a config file or a hook that builds `connectOptions`). Callers that `await` the Room. |
 | `room-name` | `room.name`, `room.sid` | The room name the user typed, used as a key, in a URL, or in the UI. |
 | `disconnect` | `room.disconnect(` | Leave buttons and `beforeunload` / `pagehide` handlers that call it. |
 | `room-disconnected` | `.on('disconnected', …)` / `.once(…)` on anything that is not a participant | The handler body: stopping local tracks, removing participants, resolving or rejecting the call's Promise, error UI. |
@@ -130,7 +130,7 @@ function setupReconnectionUpdates(room, updateRoomState) {
 
 ## After (Vonage)
 
-Token endpoint. The server now creates a Vonage session per room name and returns everything the client needs to join it. This keeps the quickstart's trust model (no login, the user types a name). An app that authenticates users starts from `assets/token-endpoint.js` instead and takes the identity from the authenticated user.
+Token endpoint. The server now creates a Vonage session per room name and returns everything the client needs to join it. This keeps the example's trust model (no login, the user types a name), which fits only apps without login. An app that authenticates users starts from `assets/token-endpoint.js` instead and takes the identity from the authenticated user.
 
 ```js
 const { Video } = require('@vonage/video');
@@ -286,11 +286,11 @@ Where code reads `room.state` outside these handlers, keep the last value passed
 ## What behaves differently
 
 - **Room creation.** Twilio creates a Room the first time someone connects with a new name. Vonage has no lookup by name: the server creates a session with `createSession()` and the app stores the room name → `sessionId` mapping. The default media mode is routed, like a Twilio Group Room.
-- **Tokens are per session.** A Twilio token without a `room` in its grant works for any room, so the quickstart fetches it before choosing the room. A Vonage token is signed for one `sessionId`, so the room name must reach the server with the token request.
+- **Tokens are per session.** A Twilio token without a `room` in its grant works for any room, so apps often fetch it before the room is chosen, or once for several rooms. A Vonage token is signed for one `sessionId`, so the room name must reach the server with the token request.
 - **Token lifetime.** Twilio `ttl` is a duration in seconds. Vonage `expireTime` is an absolute time in epoch seconds, defaulting to 24 h from now. It is checked when the client connects.
 - **Connect does less.** Twilio `connect()` captures the camera and microphone from the `audio` / `video` options and publishes them, so it fails when `getUserMedia` fails. Vonage `session.connect()` only joins the session. Capturing and publishing is a separate step that can fail on its own (`recipe-publish-unpublish.md`).
 - **Existing participants arrive as events.** After Twilio `connect()` resolves, `room.participants` already lists everyone. Vonage fires `connectionCreated` and `streamCreated` for each existing connection and stream after connecting, so the handlers must exist before `session.connect()`. `connectionCreated` also fires for your own connection.
-- **Disconnect cleans up for you.** On `sessionDisconnected`, the SDK destroys your Publishers, which stops the camera and microphone, and destroys every Subscriber, removing its video element. Twilio leaves local tracks running, which is why the quickstart calls `localVideoTrack.stop()`. To keep the Publisher (for example a self-view after leaving), call `event.preventDefault()` in the Publisher's `streamDestroyed` handler. To clean up Subscribers yourself, call `event.preventDefault()` in the `sessionDisconnected` handler.
+- **Disconnect cleans up for you.** On `sessionDisconnected`, the SDK destroys your Publishers, which stops the camera and microphone, and destroys every Subscriber, removing its video element. Twilio leaves local tracks running, which is why Twilio apps stop their local tracks when leaving (`localVideoTrack.stop()` in the example). To keep the Publisher (for example a self-view after leaving), call `event.preventDefault()` in the Publisher's `streamDestroyed` handler. To clean up Subscribers yourself, call `event.preventDefault()` in the `sessionDisconnected` handler.
 - **Why the call ended.** Twilio passes a `TwilioError` (`undefined` when the user left). Vonage passes `event.reason`: `clientDisconnected` (this client called `disconnect()`), `forceDisconnected` (a moderator removed it), `networkDisconnected` (reconnection failed), `mediaIdle` (no publishing or subscribing for 4 hours after connecting), `serverRotation` (moved by Vonage server rotation; `OT.initSession(applicationId, sessionId, { sessionMigration: true })` keeps the client connected instead).
 - **Reconnection.** Same three states. Twilio `reconnecting` carries an error that tells signaling (`53001`) from media (`53405`) reconnection; Vonage `sessionReconnecting` carries no detail and covers this client's connection only. Publishers and Subscribers reconnect by themselves after `sessionReconnected`. Signals sent while reconnecting are delivered after it, unless sent with `retryAfterReconnect: false`. A remote participant's media interruption is a Subscriber event (`recipe-reconnection.md`).
 - **Promises.** `session.connect.promise(token)` resolves when connected and rejects with the connect error, so a Twilio `await connect(...)` stays an `await`. Lifecycle changes (reconnecting, disconnected) stay event listeners.
@@ -302,7 +302,7 @@ Where code reads `room.state` outside these handlers, keep the last value passed
 - **In-memory room map in production.** A restart or a second server process creates a new session for a room that people are already in. Record the storage choice under Token server in the plan.
 - **Reading the token as text.** The endpoint now returns JSON. `response.text()` passes the whole JSON string to `session.connect()`, which fails with an authentication error.
 - **Adding handlers after connect.** Porting the Twilio order (`connect`, then `room.on(...)`) can miss the participants and streams that were already in the room, depending on timing. Register them right after `OT.initSession()`.
-- **Joining twice with one Session.** `session.connect()` on a connected or connecting Session only logs a warning. The quickstart calls `joinRoom()` again after each call, which connects the same Session object again: it works once the previous call has disconnected.
+- **Joining twice with one Session.** `session.connect()` on a connected or connecting Session only logs a warning. An app that lets the user join again after leaving (the example calls `joinRoom()` again) connects the same Session object again, because `OT.initSession()` returns the existing Session for a `sessionId`: it works once the previous call has disconnected.
 - **Handlers piling up across calls.** `OT.initSession()` does not create a new Session for a `sessionId` it has seen: it returns the cached one, with the handlers from earlier calls still attached (`disconnect()` does not remove them). Rejoining the same room in the same page then handles every `streamCreated`, `signal`, and so on twice: two Subscribers per stream, duplicate tiles and messages. Remove the call's handlers when it ends, as above with `sessionHandlers`, including when connecting fails. `once()` handlers that already fired need nothing. Pages that join only once per load are not affected.
 - **App state outliving the call.** The same applies to the app's own records keyed by `connectionId` (participant maps, tiles). A participant who stayed in the room keeps their `connectionId` while you leave and rejoin, so a record left from the last call is found again, but its element is gone. Clear these records when the call ends.
 - **Treating every disconnect as an error.** `clientDisconnected` is the user leaving. Rejecting on it shows an error after every Leave click.
@@ -310,9 +310,11 @@ Where code reads `room.state` outside these handlers, keep the last value passed
 - **Leftover duration semantics.** `expireTime: MAX_ALLOWED_SESSION_DURATION` (no `Date.now()`) is a time in 1970, and every connect fails.
 - **Old env var names.** Remove `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY`, `TWILIO_API_SECRET` from code, comments, and docs, and list `VONAGE_APPLICATION_ID`, `VONAGE_PRIVATE_KEY` instead. Never read or write `.env`; tell the user which names to set.
 - **Debug handles.** `window.room` now holds a Session. Console snippets, tests, or extensions that call `room.participants` or `room.localParticipant` break.
-- **Client-chosen identity.** The quickstart lets the caller pick `identity` and keeps doing so after this port. If the app has no login, list "token endpoint is unauthenticated and the client chooses its identity" under Risks in the plan instead of adding authentication on your own.
+- **Client-chosen identity.** The example lets the caller pick `identity` and keeps doing so after this port. If the app has no login, list "token endpoint is unauthenticated and the client chooses its identity" under Risks in the plan instead of adding authentication on your own.
 
 ## Check it works
+
+These steps use the buttons and names of the `quickstart` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
 
 1. With `VONAGE_APPLICATION_ID` and `VONAGE_PRIVATE_KEY` set, start the server. Request `/token?identity=alice&roomName=demo` twice: both responses have the same `sessionId` and contain `applicationId`, `sessionId`, `token`, `identity`. A different `roomName` gets a different `sessionId`. Requests missing either parameter get a 400.
 2. Open the app and join `demo`. There are no console errors, and `window.room.connection.connectionId` is set.

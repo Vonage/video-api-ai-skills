@@ -4,7 +4,7 @@ Skills that help move an existing application from another provider to Vonage, s
 Twilio Video. Name them `<provider>-to-vonage-<product>`, e.g. `twilio-to-vonage-video`, with
 platform-specific skills as `twilio-to-vonage-video-<platform>`.
 
-Migration skills assume the matching base skill in `skills/sdk/` and cover only what differs:
+Migration skills assume the matching base skill (e.g. `vonage-video`) and cover only what differs:
 concept mapping tables, behavioural differences, and the mistakes made when porting.
 
 ## Workflow

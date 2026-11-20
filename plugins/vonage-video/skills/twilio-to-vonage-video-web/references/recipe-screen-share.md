@@ -2,7 +2,7 @@
 
 Mapping IDs: `screen-share`
 Depends on: `recipe-connect-disconnect.md` (a connected `session`, and the token response `{ applicationId, sessionId, token }`), `recipe-subscribe.md` (camera streams from other participants)
-Source: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/screenshare/src/helpers.js`, `examples/screenshare/src/index.js`
+Worked example: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/screenshare/src/helpers.js`, `examples/screenshare/src/index.js`. Match the app's own code by the IDs in Detection, not by these file names.
 
 This recipe ports capturing your screen, publishing it next to the camera, stopping it from the app or from the browser, and showing other participants' screens. Muting the camera is `recipe-mute-unmute.md`; switching cameras is `recipe-device-switching.md`.
 
@@ -12,7 +12,7 @@ This recipe ports capturing your screen, publishing it next to the camera, stopp
 |---|---|---|
 | `screen-share` | `.getDisplayMedia(`, `new LocalVideoTrack(` (also listed as `track-from-media`; pick `screen-share` when the track comes from `getDisplayMedia`) | Everything that handles the screen track, which the scanner reports under other IDs: its `publishTrack` / `unpublishTrack` (`publish-track`), its `stopped` listener (`track-stopped`), `screenTrack.stop()` (`track-stop`), `screenTrack.attach()` for the self-view (`attach`), and the remote `trackPublished` / `trackUnpublished` / `subscribed` handlers that show it (`track-subscribed`, `track-unsubscribed`, `publication`, `attach`). Remote code that tells the screen from the camera by `track.name` / `publication.trackName` (`track-name`) or by a second video track per participant. Checks for `navigator.mediaDevices.getDisplayMedia` support. |
 
-In the quickstart, every hit in `examples/screenshare/src/helpers.js` and the `index.js` hits on lines 46–116 that are not `disconnect` are ported here. `connect` (lines 25–33) and `disconnect` (lines 85, 89) are `recipe-connect-disconnect.md`; `logger` (lines 20–21) is `direct`.
+Screen-share code usually mixes IDs: the capture, publishing, stopping, and remote rendering of the shared screen are ported here, while `connect` and `disconnect` in the same files are `recipe-connect-disconnect.md` and `logger` is `direct`.
 
 Nearby IDs ported elsewhere: `track-from-media` (a `LocalVideoTrack` from a camera or canvas track) is `direct`; `track-stopped` on camera or microphone tracks is `direct` (Publisher `mediaStopped`); `capture-options` is `direct` and does not apply to screens (see below); rendering camera streams is `recipe-subscribe.md`.
 
@@ -397,7 +397,7 @@ General mapping for other apps:
 - **The size is a cap.** `maxResolution` (at most 1920 per side; 1920x1920 when not set) bounds the captured size and keeps the shared surface's aspect ratio. The camera options `resolution` and `frameRate` don't apply. Twilio passes `width` / `height` to `getDisplayMedia` as constraints.
 - **Screen defaults.** A screen Publisher is not mirrored, uses `fitMode: 'contain'` in the default UI, and its Subscribers don't fall back to audio-only on a poor network. The SDK applies these only for `videoSource: 'screen'`.
 - **Tab audio is on by default in Chromium.** With `audioSource` unset, a screen Publisher asks for the shared tab's or system's audio, not the microphone. Twilio's example asked for video only, hence `audioSource: null`.
-- **One Session per page.** The quickstart example joins the same room twice from one page. `OT.initSession` returns the existing Session for a `sessionId`, and session `streamCreated` never fires for your own streams, so the port runs one participant per tab. Real apps already have one participant per page; nothing changes for them.
+- **One Session per page.** The example joins the same room twice from one page, as some demos do. `OT.initSession` returns the existing Session for a `sessionId`, and session `streamCreated` never fires for your own streams, so the port runs one participant per tab. Real apps already have one participant per page; nothing changes for them.
 
 ## Pitfalls
 
@@ -411,6 +411,8 @@ General mapping for other apps:
 - **Setting `resolution` on a screen Publisher.** It is meant for cameras. Use `maxResolution`.
 
 ## Check it works
+
+These steps use the buttons and names of the `examples/screenshare` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
 
 1. Open the page in tab A, then open the same URL, including `?room=`, in tab B (or another browser).
 2. In A, click Capture Screen and pick a window. A's Local Screen shows it, the button changes to Stop Screen Capture, and B's Remote Screen shows the window.

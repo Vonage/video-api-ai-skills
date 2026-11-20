@@ -2,7 +2,7 @@
 
 Mapping IDs: `data-track`
 Depends on: `recipe-connect-disconnect.md` (a connected `session` and the `/token` endpoint that returns `{ applicationId, sessionId, token, identity }`)
-Source: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/datatracks/src/helpers.js`, `examples/datatracks/src/index.js`, `examples/util/getroomcredentials.js`
+Worked example: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/datatracks/src/helpers.js`, `examples/datatracks/src/index.js`, `examples/util/getroomcredentials.js`. Match the app's own code by the IDs in Detection, not by these file names.
 
 This recipe ports sending and receiving app data over a Twilio DataTrack (chat, reactions, control messages) to Vonage signaling: `session.signal()` and the `signal:<type>` event.
 
@@ -450,6 +450,8 @@ General mapping for other apps:
 - **Using `from.data` for permissions.** It is the identity your token server put in the token, so it is safe to display. It is only as trustworthy as that endpoint (see the client-chosen identity risk in `recipe-connect-disconnect.md`).
 
 ## Check it works
+
+These steps use the buttons and names of the `examples/datatracks` app in Twilio's [video-quickstart-js](https://github.com/twilio/video-quickstart-js). In your app, do the same checks with its own buttons and screens.
 
 1. Open the page in tab A and tab B (or two browsers) and click Connect to Room in both. Submit is enabled in each once connected. A shows `<B's identity>: has connected`.
 2. Send `hello` from A. A shows it once, labelled with A's identity. B shows it once, labelled with A's identity. Send from B: the same the other way round.
