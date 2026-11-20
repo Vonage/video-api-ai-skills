@@ -84,13 +84,8 @@ plugins/
       opentok-credentials-validator.sh # checks an OpenTok API key/secret, session ID and token
 docs/
   sdk-skills.md             # rules for SDK skills (vonage-video-*)
-  migration-skills.md       # rules for migration skills (<provider>-to-vonage-*)
-  production-skills.md      # rules for production skills, and what public skills must never contain
-evals/
-  scripts/                  # node --test evals/scripts/*.test.mjs: scanners, recorder, content rules
-  claude/                   # cases.json + build.mjs: generates the claude plugin eval suite in plugins/vonage-video/evals/
-  fixtures/                 # small fake projects the evals run against
   migration-skills.md       # rules and workflow for migration skills
+  production-skills.md      # rules for production skills, and what public skills must never contain
 ```
 
 Skills are the single source of truth: every agent reads the same `skills/<name>/SKILL.md`, and
@@ -113,19 +108,12 @@ claude --plugin-dir ./plugins/vonage-video
 Or add the clone as a marketplace (`/plugin marketplace add ./`), which loads the plugin in place
 so edits apply on `/reload-plugins`.
 
-Check the manifests before opening a PR. CI runs the same checks, plus a skill-folder check and the script evals, in
+Check the manifests before opening a PR. CI runs the same checks, plus a skill-folder check, in
 [`.github/workflows/validate-plugin.yml`](.github/workflows/validate-plugin.yml):
 
 ```bash
 claude plugin validate .
 claude plugin validate ./plugins/vonage-video
-```
-
-Then run the script and content evals (free, no API calls). See [`evals/README.md`](evals/README.md) for those
-and for the agent evals:
-
-```bash
-node --test evals/scripts/*.test.mjs
 ```
 
 Users only receive a new plugin release when `version` in
