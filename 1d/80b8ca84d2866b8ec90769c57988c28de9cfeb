@@ -1,0 +1,22 @@
+plugins/vonage-video/skills/vonage-video-go-live/SKILL.md
+  h_4202290f411bdc 1-129
+plugins/vonage-video/skills/vonage-video-go-live/references/checklist.md
+  h_4202290f411bdc 1-159
+plugins/vonage-video/skills/vonage-video-go-live/references/known-issues-web.md
+  h_4202290f411bdc 1-119
+plugins/vonage-video/skills/vonage-video-go-live/references/report-template.md
+  h_4202290f411bdc 1-58
+plugins/vonage-video/skills/vonage-video-go-live/references/support-request-template.md
+  h_4202290f411bdc 1-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1d80b8ca84d2866b8ec90769c57988c28de9cfeb",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
