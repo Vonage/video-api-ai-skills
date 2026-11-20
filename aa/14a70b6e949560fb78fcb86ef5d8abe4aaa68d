@@ -1,0 +1,20 @@
+plugins/vonage-video/skills/vonage-video-diagnostics/references/support-bundle-template.md
+  h_4202290f411bdc 1-60
+plugins/vonage-video/skills/vonage-video-diagnostics/references/triage-web.md
+  h_4202290f411bdc 1-111
+plugins/vonage-video/skills/vonage-video-enterprise-network/SKILL.md
+  h_4202290f411bdc 1-105
+plugins/vonage-video/skills/vonage-video-enterprise-network/assets/network-requirements-template.md
+  h_4202290f411bdc 1-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa14a70b6e949560fb78fcb86ef5d8abe4aaa68d",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
