@@ -1,0 +1,16 @@
+plugins/vonage-video/skills/vonage-video-go-live/scripts/audit-web.mjs
+  h_4202290f411bdc 1-237
+plugins/vonage-video/skills/vonage-video-reconnection/SKILL.md
+  h_4202290f411bdc 1-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5f649452ed125ff03d62dd538eb88c5f6be9fda1",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
