@@ -1,0 +1,34 @@
+skills/credentials/credentials-validator/SKILL.md
+  dd92b1b044839480 30-31,37-62,153-203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "vonage-override-1.0.0",
+  "base_commit_sha": "9b830dd5ce179f200ae43a3f0ce801cce4c0baba",
+  "prompts": {
+    "dd92b1b044839480": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "577c740c-8172-4cee-b7a0-84551eb7b2f5",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": "LukaszPilarski <lukasz.pilarski@vonage.com>",
+      "messages": [
+        {
+          "type": "user",
+          "text": "[vg-ai attribution override: 100% AI]",
+          "timestamp": "2026-11-17T10:20:56.797Z"
+        },
+        {
+          "type": "assistant",
+          "text": "Attribution set via vg-ai attribution override (kiro/gpt-5.6-luna).",
+          "timestamp": "2026-11-17T10:20:56.797Z"
+        }
+      ],
+      "total_additions": 79,
+      "total_deletions": 4,
+      "accepted_lines": 79,
+      "overriden_lines": 0
+    }
+  }
+}
