@@ -1,0 +1,18 @@
+docs/migration-skills.md
+  h_4202290f411bdc 36
+docs/production-skills.md
+  h_4202290f411bdc 1-36
+plugins/vonage-video/.claude-plugin/plugin.json
+  h_4202290f411bdc 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1a6bb4b6f89945009b2c36d5a26d16aac62a2d7",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
