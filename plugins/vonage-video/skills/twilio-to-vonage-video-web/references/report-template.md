@@ -41,7 +41,11 @@ Result is one of `done`, `done differently` (explain in Notes and under Deviatio
 - [ ] `rest-api` replacements if used: application callbacks for status callbacks, archiving for recordings/compositions
 - [ ] CSP and firewall allow the Vonage SDK origin and media/signaling traffic; Twilio origins removed after cutover
 - [ ] Remaining `MIGRATION-GAP` items have owners
-- [ ] Pre-call network test run from customer networks
+- [ ] Pre-call network test run from customer networks (`@vonage/video-client-network-test` 5.x)
+- [ ] Session migration enabled on every client
+- [ ] Test calls run on the production Application ID, not only staging, in 1:1 and 3+ participant calls on every target browser
+- [ ] Vonage support confirmed staging and production Application IDs have the same media routing and add-on configuration
+- [ ] `vonage-video-go-live` audit run, verdict: <GO / GO WITH RISKS / NO-GO>
 - [ ] Staged cutover with monitoring and a rollback plan
 - [ ] Twilio credentials, API keys, webhooks, and dependencies removed after cutover
 ```
