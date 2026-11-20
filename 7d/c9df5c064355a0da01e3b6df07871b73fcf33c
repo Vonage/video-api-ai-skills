@@ -1,0 +1,19 @@
+README.md
+  s_69747ed4b6863e::t_784c8269869ed2 88,111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7dc9df5c064355a0da01e3b6df07871b73fcf33c",
+  "prompts": {},
+  "sessions": {
+    "s_69747ed4b6863e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f984e403-c9ea-4ec4-bc1d-2701d5eb3e22",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
