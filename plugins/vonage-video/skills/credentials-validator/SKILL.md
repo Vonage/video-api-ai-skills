@@ -23,16 +23,43 @@ credential values into chat.
 
 | Credential model | Select when | Validator |
 |---|---|---|
-| Legacy OpenTok | The user has an OpenTok project API key and API secret, or sets `API_KEY` and `API_SECRET` for the existing OpenTok script | `skills/credentials/credentials-validator/scripts/opentok-credentials-validator.sh` |
+| Legacy OpenTok | The user has an OpenTok project ID/API key and API secret, or sets `OPENTOK_API_KEY`/`OPENTOK_API_SECRET` for the validator | `skills/credentials/credentials-validator/scripts/opentok-credentials-validator.sh` |
 | Current Vonage Video | The user has a Vonage Application ID and private-key file, using `VONAGE_APPLICATION_ID` and `VONAGE_PRIVATE_KEY` | `skills/credentials/credentials-validator/scripts/vonage-credentials-validator.sh` |
 
 If both credential models are configured, ask which application or project to validate. Do not
 silently choose one. If neither model is configured, explain the required credential names and how to obtain them
 before asking for a live check.
 
-The Application ID and private key model is the current Vonage Video model. The API key and
+The Application ID and private key model is the current Vonage Video model. The project ID/API key and
 secret model is the legacy OpenTok model. Do not recommend replacing an Application ID with an
 API key, or using an API key and secret to create current Video tokens.
+
+### Legacy OpenTok terminology and aliases
+
+The same legacy credentials have several names across the portal and SDK documentation:
+
+| Meaning | Names you may see |
+|---|---|
+| Project identifier | Project ID, API key, `project_id`, `partner_id`, `OPENTOK_API_KEY`, `PROJECT_ID`, `API_KEY` |
+| Project secret | API secret, Project Secret, `OPENTOK_API_SECRET`, `API_SECRET` |
+| REST authentication token | REST JWT, JSON Web Token, `JSON_WEB_TOKEN`, `X-OPENTOK-AUTH` value |
+| Client connection token | OpenTok token, client token, `OPENTOK_TOKEN` |
+
+`OPENTOK_API_KEY` and `OPENTOK_API_SECRET` are the canonical validator names. The legacy
+validator also accepts `PROJECT_ID` and `API_KEY` as project-ID aliases, and `API_SECRET` as a
+secret alias. If more than one alias is set, `OPENTOK_API_KEY` takes precedence over `PROJECT_ID`,
+which takes precedence over `API_KEY`; `OPENTOK_API_SECRET` takes precedence over `API_SECRET`.
+
+A REST JWT authorizes OpenTok REST API requests. A client connection token is passed to
+`session.connect()` and is a separate credential. Do not use one in place of the other.
+
+REST JWTs use `iss` for the project ID, `ist` with value `project`, and `iat`/`exp` timestamps.
+Their maximum lifetime is 300 seconds. Client-token checks use a different claim profile, including
+`scope=session.connect`; the validator checks the token format, signature, project, expiry, and
+scope, with additional session binding checks for legacy `T1==` tokens.
+
+`BASE_URL` is optional for the legacy validator and defaults to `https://api.opentok.com`. Use only
+the documented endpoint unless the user explicitly authorizes another endpoint.
 
 ## Help the developer prepare a credential model
 
@@ -72,8 +99,10 @@ environment:
 bash skills/credentials/credentials-validator/scripts/opentok-credentials-validator.sh
 ```
 
-The script accepts `OPENTOK_API_KEY` and `OPENTOK_API_SECRET`. It also accepts the existing
-legacy aliases `API_KEY` and `API_SECRET` for compatibility.
+The script accepts `OPENTOK_API_KEY` and `OPENTOK_API_SECRET`. It also accepts the legacy
+aliases `PROJECT_ID` and `API_KEY` for the project ID, and `API_SECRET` for the project secret.
+If multiple aliases are set, `OPENTOK_API_KEY` takes precedence over `PROJECT_ID`, which takes
+precedence over `API_KEY`; `OPENTOK_API_SECRET` takes precedence over `API_SECRET`.
 
 The OpenTok script accepts an optional `OPENTOK_TOKEN`. It detects JWT client tokens and legacy
 `T1==` tokens automatically. For T1 tokens, provide `SESSION_ID` so the script can check the
