@@ -4,7 +4,7 @@ description: Migrate a web app from Twilio Programmable Video (twilio-video.js) 
 compatibility: Needs Node.js 18+ for the scanner and the Node.js version required by @vonage/video for the token endpoint.
 metadata:
   author: vonage
-  version: "2.0.0"
+  version: "2.1.0"
   product: video
   platforms: web
 ---
@@ -44,6 +44,7 @@ Last verified with `twilio-video@2.36.1`, `@vonage/client-sdk-video@2.35.3`, `@v
 ## Files
 
 - `scripts/detect.mjs`: read-only Twilio usage scanner that prints a JSON inventory (Detect).
+- `references/architecture.md`: where the two SDKs' designs differ (session lifecycle, media routing, reconnection ownership, diagnostics, network setups), and why a line-by-line port fails (Analyze, Plan).
 - `references/mapping.md`: Twilio → Vonage mapping. Every row has an ID and a status (`direct`, `recipe`, `decide`, `none`) that says what to do with a match.
 - `references/plan-template.md`: the migration plan (Plan).
 - `references/report-template.md`: the migration report and onboarding checklist (Report).
@@ -59,6 +60,8 @@ Last verified with `twilio-video@2.36.1`, `@vonage/client-sdk-video@2.35.3`, `@v
 - Never touch Twilio accounts or REST resources. Decommissioning Twilio is the user's step.
 - Pin exact versions. During Plan, resolve the latest release with `npm view <pkg> version` and write that exact version under Dependencies. If its major version is newer than the one in "Last verified", check the SDK release notes against the APIs used and record the result under Risks. Apply installs the plan's versions (`npm install --save-exact <pkg>@<version>`), not newer ones.
 - Keep the app's code style, framework, bundler, and file layout. Change the smallest surface that removes Twilio.
+- Port the behaviour, not the lines. Code that exists only to work around Twilio behaviour (an app-level reconnect timer, a rejoin loop on `disconnected` error codes, per-track or participant-state bookkeeping) is not ported as is: rebuild it the Vonage way (`references/architecture.md`), and list it in the plan.
+- Never leave Twilio and Vonage in the same file or the same call path. If the user wants both providers live during cutover, that is an Open decision with its own design (`references/architecture.md`, "Running both providers"), not a half-ported file.
 - For Vonage code no recipe covers, follow the `vonage-video` skill if it is installed (`npx skills add Vonage/video-api-ai-skills --skill vonage-video`). If it is not, apply its core rules: `sessionReconnecting` is transient and keeps every view and Subscriber; only `sessionDisconnected` ends the call; a failed publish or subscribe is rolled back so no frozen tile or half-joined state remains; timers, pollers, and listeners the app starts for a call stop when it ends; mute and camera state reset for the next call.
 
 ## Workflow
@@ -88,12 +91,14 @@ It prints JSON:
 
 ### 2. Analyze
 
-The scanner already classified each hit. Check it and fill the gaps:
+Read `references/architecture.md` first. Then check the scanner's classification and fill the gaps:
 
 - Read each file in `importing` once. Add any Twilio use the scanner missed, such as nested option keys (`bandwidthProfile: { video: { mode } }`, `createLocalVideoTrack({ width, height })`) and variables that hold Twilio objects under unusual names. Classify them with `references/mapping.md`.
 - Some hits list two IDs because the line alone can't tell them apart. Pick one: `local-tracks` if the tracks are published, `preview-tracks` if they are only shown before joining; `screen-share` if a `LocalVideoTrack` wraps a `getDisplayMedia` track, `track-from-media` otherwise.
 - Mark false positives as n/a instead of dropping them, for example `.stop()` on a native `MediaStreamTrack`, or a Twilio name inside a log message.
 - Follow indirect usage: helpers that take a Twilio track and read `.mediaStreamTrack` or listen for `'started'` belong to the same change as their callers.
+- Find the app's own reconnection logic: timers started on `reconnecting`, rejoin on `disconnected`, retry loops around `connect`. List each under Files to change with the `vonage-video-reconnection` behaviour that replaces it.
+- `mixed` lists files that already use both SDKs (a half-done earlier attempt). Plan them as one change each, so no file is left with both.
 
 ### 3. Plan
 
@@ -103,6 +108,7 @@ Fill in `references/plan-template.md`, keeping all of its sections. Ask the user
 - List every hit under Files to change or Out of scope. Give each `decide` and unmapped hit an Open decision with its options and a default (don't port).
 - Resolve and pin package versions as described in Rules.
 - Map Files to change rows onto the Apply steps below under Order of changes.
+- Fill in Vonage settings. These have no Twilio equivalent, so the scanner cannot find them: session migration (default: on), the SDK version against the minimum in the `vonage-video-go-live` skill's known issues, which Application IDs each environment uses, and the network test version if the app runs a pre-call test.
 
 ### 4. Approval
 
@@ -127,7 +133,7 @@ Port in the plan's Order of changes, which follows the steps below. For each Fil
 1. Dependencies: remove `twilio-video` (and `twilio` if it only issues Video tokens), and add the Vonage packages at the exact versions in the plan. CDN apps: replace the Twilio `<script>` with `https://video.standard.vonage.com/v2/js/opentok.min.js` and use the global `OT`.
 2. Token endpoint (`token`): replace `AccessToken`/`VideoGrant` with `assets/token-endpoint.js`. The client sends the room name and reads `{ applicationId, sessionId, token, identity }`.
 3. `is-supported` and `logger`.
-4. `connect` → `OT.initSession` + `session.connect` (wrap in a Promise if the caller awaits).
+4. `connect` → `OT.initSession` + `session.connect` (wrap in a Promise if the caller awaits). Pass `{ sessionMigration: true }` to `OT.initSession` unless the plan's Vonage settings say otherwise.
 5. `local-tracks` → `OT.initPublisher` with mapped device IDs, resolution, and frame rate. Publish after connect.
 6. Participants and track subscriptions → `connectionCreated`/`connectionDestroyed` and `streamCreated`/`streamDestroyed`.
 7. `attach` → the rendering pattern in `references/mapping.md`.
@@ -151,10 +157,12 @@ Pitfalls:
 Verify first:
 
 1. Install with the project's package manager and run its build, tests, and lint. Fix errors before continuing.
-2. Re-run the scanner. `importing` must be empty and no `import` hit may remain. A `token` hit on the `"twilio"` package is allowed only if the plan keeps it for non-Video use. Every other remaining hit must be branding, docs, an out-of-scope item from the plan, or Vonage code that kept a Twilio-style name (`localParticipant`, `isSupported`, `session.connect(token, ...)`, the `'/token` route and the request to it, `participant.sid` / `participant.identity` on the app's own participant records, Vonage options named like Twilio ones such as `preferredVideoCodecs`), or `.stop()` on a native `MediaStreamTrack` (n/a). The scanner skips comment lines, so `MIGRATION-GAP` comments do not show up.
+2. Re-run the scanner. `importing` and `mixed` must be empty and no `import` hit may remain. A `token` hit on the `"twilio"` package is allowed only if the plan keeps it for non-Video use. Every other remaining hit must be branding, docs, an out-of-scope item from the plan, or Vonage code that kept a Twilio-style name (`localParticipant`, `isSupported`, `session.connect(token, ...)`, the `'/token` route and the request to it, `participant.sid` / `participant.identity` on the app's own participant records, Vonage options named like Twilio ones such as `preferredVideoCodecs`), or `.stop()` on a native `MediaStreamTrack` (n/a). The scanner skips comment lines, so `MIGRATION-GAP` comments do not show up.
 3. If the user has set Vonage credentials, open two tabs in the same room and confirm both see and hear each other. Otherwise report the live call as unverified.
 
 Then fill in `references/report-template.md`, save it next to the plan (default `MIGRATION-REPORT.md`), and present it with the onboarding checklist.
+
+A finished port is not a production-ready app. Close the report by recommending the `vonage-video-go-live` audit before any production traffic moves (`npx skills add Vonage/video-api-ai-skills --skill vonage-video-go-live`). It checks what a port cannot: configuration parity between the staging and production Application IDs, the test matrix on the production Application ID, and the rollout and rollback plan.
 
 ## References
 

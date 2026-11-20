@@ -11,7 +11,8 @@ async function joinRoom(roomName, onState = () => {}) {
   // initSession returns the same Session for a sessionId on every call, with the handlers added
   // by earlier calls still attached. This call's handlers are removed when it ends, so joining
   // the same room again in this page doesn't handle every event twice.
-  const session = OT.initSession(applicationId, sessionId);
+  // sessionMigration keeps the call connected through Vonage server rotation.
+  const session = OT.initSession(applicationId, sessionId, { sessionMigration: true });
   const remoteElements = new Map(); // streamId -> the SDK's <video> for that stream
 
   const handlers = {

@@ -54,6 +54,17 @@ Steps follow Apply in `SKILL.md`. Leave out steps with no rows.
 10. Open decisions and `none` rows: <rows>
 11. Remaining Twilio strings that affect behavior: <rows>
 
+## Vonage settings
+Settings with no Twilio equivalent. The scanner cannot find them, so decide them here.
+
+| Setting | Value | Why |
+|---|---|---|
+| Session migration | on (default) / off | Without it, server rotation disconnects every client and the app must rejoin |
+| Client SDK version | <exact version>, at or above the minimum in `vonage-video-go-live` known issues | Older versions have known publish, reconnection and AMR issues |
+| Application ID per environment | <variable name per environment; never the value> | Production must be tested on its own Application ID; staging results do not carry over |
+| Network test | <not used / `@vonage/video-client-network-test` exact 5.x version> | Older major versions behave differently |
+| App-level reconnection logic replaced | <file:line → what replaces it, or "none found"> | The SDK owns reconnection; app timers must not compete with it |
+
 ## Token server
 - Current: <file:line, env vars by name, auth in front of it or not>
 - Replacement: Vonage token endpoint from `assets/token-endpoint.js`, behind the app's auth
