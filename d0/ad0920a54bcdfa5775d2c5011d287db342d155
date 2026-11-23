@@ -1,0 +1,27 @@
+plugins/vonage-video/skills/vonage-video/references/platforms.md
+  s_1a1f4d7cd19477::t_5168c387d90712 1-15,17-31,33-35,42-47,49-73
+  s_1a1f4d7cd19477::t_474404247da398 32
+  s_1a1f4d7cd19477::t_0075b0d2873a4f 16,36-41,48
+plugins/vonage-video/skills/vonage-video-go-live/scripts/audit-web.mjs
+  s_1a1f4d7cd19477::t_04f970b5deee54 74,147-153,156,158-160,163-174,177-187
+  s_1a1f4d7cd19477::t_6374143bb6cf17 44
+  s_1a1f4d7cd19477::t_bb6b9d99a7e07d 252
+  s_1a1f4d7cd19477::t_7f63ee552c4895 15,18-19,22,27,45
+  s_1a1f4d7cd19477::t_feb4be441af072 146,154-155,157,161-162,175-176,188-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d0ad0920a54bcdfa5775d2c5011d287db342d155",
+  "prompts": {},
+  "sessions": {
+    "s_1a1f4d7cd19477": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9e437829-f8dc-44fd-ab46-5bc2206679ed",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
