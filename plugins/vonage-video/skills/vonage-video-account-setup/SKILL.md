@@ -1,6 +1,6 @@
 ---
 name: vonage-video-account-setup
-description: Covers setting up a Vonage account for the Video API from scratch — sign-up, the free trial and its limits, creating an application with the Video capability, the Application ID and private key, the Vonage CLI, callback URLs, and checking the setup works before writing code. Use before any other Vonage Video skill when the user has no Vonage account, no Video application, or no credentials yet.
+description: Covers setting up a Vonage account for the Video API from scratch — sign-up, the free trial and its limits, creating an application with the Video capability, the Application ID and private key, the Vonage CLI, callback URLs, and checking the setup works before writing code. Use before any other Vonage Video skill when the user has no Vonage account, no Video application, or no credentials yet. For a project that already has OpenTok API key and secret credentials, use opentok-credentials instead.
 metadata:
   author: vonage-devrel
   version: "0.1.0"
@@ -44,9 +44,10 @@ Conventional environment variable names, used by the other skills in this repo:
 - `VONAGE_PRIVATE_KEY`: the path to the key file. In production, load the key from a secret
   manager instead of a file on disk.
 
-The **API key and secret are not Video credentials.** Older OpenTok projects joined sessions
-with a per-project API key and secret. New applications use the Application ID and private key.
-Do not design around an API key (see the `vonage-video` base skill).
+The **account API key and secret are not Video credentials** on a Vonage account. They are not
+the same thing as an OpenTok project's API key and secret, which are Video credentials on the
+older OpenTok platform (see "Existing OpenTok (TokBox) Accounts" below). New applications use the
+Application ID and private key.
 
 ## Quickstart (Dashboard)
 
@@ -175,9 +176,15 @@ restart servers.
 ## Existing OpenTok (TokBox) Accounts
 
 Accounts created on the older Video API portal (`tokbox.com/account`) use projects with an API
-key and secret. New accounts can only be created in the Vonage Dashboard. A user with an old
-account can keep using it, but the skills in this repo assume the Application ID model.
-Moving an existing account to the Vonage Dashboard goes through Vonage support.
+key and secret. New accounts can only be created in the Vonage Dashboard.
+
+If the project already runs on OpenTok credentials, **do not set up a Vonage application for it**
+unless the user asks to move. Keep it on OpenTok and follow `opentok-credentials`. The other
+skills in this repo work on both platforms.
+
+If the user wants to move to Vonage Video, create a Vonage application per environment as in the
+quickstarts above, then follow `opentok-to-vonage-video-web`. Moving the account itself to the
+Vonage Dashboard goes through Vonage support.
 
 ## Mistakes to Avoid
 
@@ -187,7 +194,10 @@ Moving an existing account to the Vonage Dashboard goes through Vonage support.
   --show-all`, `--debug` on any command, `--json` or `--yaml` on `vonage apps create` (the output
   includes the private key), and `vonage apps capabilities update … video` without
   redirecting stdout.
-- **Using the API key and secret to generate Video tokens.** That is the legacy OpenTok model.
+- **Using a Vonage account's API key and secret to generate Video tokens.** On a Vonage
+  account, tokens are signed with the application's private key.
+- **Creating a Vonage application for a project that runs on OpenTok** when the user asked for
+  something else. Keep it on OpenTok (`opentok-credentials`).
 - **Shipping Playground sessions or tokens.** The Playground is for testing. Production tokens
   come from your own server.
 - **One application for every environment**, so a development key or callback can affect
@@ -212,5 +222,7 @@ Moving an existing account to the Vonage Dashboard goes through Vonage support.
   lifecycle. Start here once the application exists.
 - `twilio-to-vonage-video-web` — migrating an existing Twilio Video web app. Its token endpoint
   needs `VONAGE_APPLICATION_ID` and `VONAGE_PRIVATE_KEY` from this skill.
+- `opentok-credentials` — an existing OpenTok project's API key and secret, and checking them.
+- `opentok-to-vonage-video-web` — moving an OpenTok project to the application created here.
 - [Vonage Video getting started](https://developer.vonage.com/en/video/getting-started) and
   the [basic video chat tutorials](https://developer.vonage.com/en/tutorials/basic-video-chat/introduction/javascript).
