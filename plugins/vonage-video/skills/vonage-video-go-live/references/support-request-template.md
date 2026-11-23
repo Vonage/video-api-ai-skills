@@ -1,8 +1,8 @@
 # Support request: configuration parity
 
 Fill this in when checklist item C3 is `confirm`. The user sends it to Vonage support from their own
-account; the agent never sends it. Use Application IDs, which are not secret. Never include private keys,
-tokens, or API secrets.
+account; the agent never sends it. Use Application IDs, which are not secret. On an OpenTok project, use the
+project API keys instead, which are not secret either. Never include private keys, tokens, or API secrets.
 
 ```markdown
 Subject: Please confirm Video configuration parity before production launch (<launch date>)
