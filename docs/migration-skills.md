@@ -1,7 +1,7 @@
 # Migration skills
 
 Skills that help move an existing application from another provider to Vonage, starting with
-Twilio Video. Name them `<provider>-to-vonage-<product>`, e.g. `twilio-to-vonage-video`, with
+Twilio Video, or from OpenTok credentials to Vonage Video credentials (`opentok-to-vonage-video-web`). Name them `<provider>-to-vonage-<product>`, e.g. `twilio-to-vonage-video`, with
 platform-specific skills as `twilio-to-vonage-video-<platform>`.
 
 Migration skills assume the matching base skill (e.g. `vonage-video`) and cover only what differs:
