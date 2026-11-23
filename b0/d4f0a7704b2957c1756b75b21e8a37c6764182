@@ -1,0 +1,24 @@
+plugins/vonage-video/skills/vonage-video-diagnostics/SKILL.md
+  s_1a1f4d7cd19477::t_125c52c61653e1 35-39,55-56,121
+plugins/vonage-video/skills/vonage-video-diagnostics/assets/minimal-repro.html
+  s_1a1f4d7cd19477::t_59d1a20ec2fb4f 11-13,35,41-46,78-81,83,86,90-92,114
+  s_1a1f4d7cd19477::t_474404247da398 70,117-121
+plugins/vonage-video/skills/vonage-video-diagnostics/assets/diagnostics-web.js
+  s_1a1f4d7cd19477::t_474404247da398 5-6,17,20-21,43,46-49,181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b0d4f0a7704b2957c1756b75b21e8a37c6764182",
+  "prompts": {},
+  "sessions": {
+    "s_1a1f4d7cd19477": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9e437829-f8dc-44fd-ab46-5bc2206679ed",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
