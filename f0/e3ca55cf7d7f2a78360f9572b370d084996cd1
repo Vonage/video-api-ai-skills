@@ -1,0 +1,30 @@
+.claude-plugin/marketplace.json
+  s_1a1f4d7cd19477::t_d74f323b911366 12
+plugins/vonage-video/.claude-plugin/plugin.json
+  s_1a1f4d7cd19477::t_5e207f59294f2d 5
+README.md
+  s_1a1f4d7cd19477::t_5e207f59294f2d 59,71-73
+  s_1a1f4d7cd19477::t_09a8815eb6d1af 69
+  s_1a1f4d7cd19477::t_65cd09a5db3c2e 70
+docs/migration-skills.md
+  s_1a1f4d7cd19477::t_09a8815eb6d1af 4
+docs/sdk-skills.md
+  s_1a1f4d7cd19477::t_e301a60012c36c 13-25
+  s_1a1f4d7cd19477::t_d74f323b911366 11-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f0e3ca55cf7d7f2a78360f9572b370d084996cd1",
+  "prompts": {},
+  "sessions": {
+    "s_1a1f4d7cd19477": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9e437829-f8dc-44fd-ab46-5bc2206679ed",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
