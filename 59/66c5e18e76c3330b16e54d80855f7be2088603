@@ -1,0 +1,24 @@
+plugins/vonage-video/skills/vonage-video-diagnostics/references/triage-web.md
+  s_1a1f4d7cd19477::t_125c52c61653e1 11-13,31-32
+plugins/vonage-video/skills/vonage-video-diagnostics/references/evidence-web.md
+  s_1a1f4d7cd19477::t_474404247da398 21-22
+  s_1a1f4d7cd19477::t_125c52c61653e1 12
+plugins/vonage-video/skills/vonage-video-diagnostics/references/support-bundle-template.md
+  s_1a1f4d7cd19477::t_474404247da398 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5966c5e18e76c3330b16e54d80855f7be2088603",
+  "prompts": {},
+  "sessions": {
+    "s_1a1f4d7cd19477": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9e437829-f8dc-44fd-ab46-5bc2206679ed",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
