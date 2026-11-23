@@ -32,7 +32,11 @@ summary of how the app uses the SDK. That gives Vonage what it needs without the
 - **Nothing leaves the machine without the user.** Do not upload bundles, logs or dumps, open tickets, or
   contact Vonage. Write the bundle; the user sends it.
 - **No secrets, ever.** Never read, print or include tokens, private keys, API secrets or `.env` values.
-  Identifiers (Application, session, connection, stream IDs) are not secret and are what support needs.
+  Identifiers (Application ID or OpenTok API key, session, connection, stream IDs) are not secret and are
+  what support needs.
+- **Diagnose the project on its own platform.** An OpenTok project (API key and secret) is diagnosed as it
+  is; its API key takes the place of the Application ID below. Moving it to Vonage Video is never a fix for
+  a failure. A client and server on different platforms is a cause, though: see `triage-web.md`.
 - **Describe code, don't copy it** into the bundle. See `references/support-bundle-template.md`.
 - **Evidence over guesses.** Say "likely" until evidence confirms a cause. A hidden project setting is a
   question for Vonage, not a conclusion.
@@ -48,7 +52,8 @@ summary of how the app uses the SDK. That gives Vonage what it needs without the
   identifiers, summarises the media path from the SDK's RTC statistics (no IP addresses), and returns a
   JSON bundle.
 - `assets/minimal-repro.html`: a standalone page that joins with only the SDK and the app's options, to
-  separate platform and configuration problems from integration problems.
+  separate platform and configuration problems from integration problems. Takes an Application ID or an
+  OpenTok API key, with the same client package the app uses.
 
 ## Workflow
 
@@ -113,6 +118,7 @@ changing the app. Do not wrap or replace the browser's `RTCPeerConnection` to ge
 - `vonage-video-reconnection` — correct reconnection, server rotation and session migration handling.
 - `vonage-video-enterprise-network` — proxies, TURN and firewalls on customer networks.
 - `vonage-video-quality` — computing quality metrics from statistics correctly.
+- `opentok-credentials` — checking an OpenTok project's API key, secret, session and token together.
 
 ## References
 

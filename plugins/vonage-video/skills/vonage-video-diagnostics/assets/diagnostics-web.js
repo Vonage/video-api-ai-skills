@@ -2,8 +2,8 @@
 // Drop-in and read-only: it listens to SDK events and reads statistics, and never changes the call.
 // Nothing leaves the browser unless the app sends the bundle somewhere itself.
 //
-//   const diag = createVonageDiagnostics(OT, { sdkVersion: '2.36.0', appVersion: '1.4.2' });
-//   diag.watchSession(session);              // before session.connect()
+//   const diag = createVonageDiagnostics(OT, { sdkPackage: '@vonage/client-sdk-video', sdkVersion: '2.36.0', appVersion: '1.4.2' });
+//   diag.watchSession(session, projectId);   // before session.connect(); projectId: Application ID or OpenTok API key
 //   diag.watchPublisher(publisher);          // right after OT.initPublisher()
 //   diag.watchSubscriber(subscriber);        // right after session.subscribe()
 //   const bundle = await diag.bundle();      // JSON-safe object for a support ticket
@@ -14,10 +14,11 @@
 // known-issues-web.md does. Events work on any 2.x version.
 
 export function createVonageDiagnostics(OT, options) {
-  const opts = Object.assign({ maxEvents: 500, logLevel: null, sdkVersion: null, appVersion: null }, options);
+  const opts = Object.assign({ maxEvents: 500, logLevel: null, sdkPackage: null, sdkVersion: null, appVersion: null }, options);
   const startedAt = new Date().toISOString();
   const events = [];
-  const ids = { applicationId: null, sessionId: null, connectionId: null, publisherStreamIds: [], subscriberStreamIds: [] };
+  // A Vonage Video project is identified by an Application ID (a UUID), an OpenTok project by an API key.
+  const ids = { applicationId: null, apiKey: null, sessionId: null, connectionId: null, publisherStreamIds: [], subscriberStreamIds: [] };
   let session = null;
   const publishers = new Set();
   const subscribers = new Set();
@@ -39,10 +40,13 @@ export function createVonageDiagnostics(OT, options) {
     record('OT', 'exception', { code: e.code, title: e.title, message: e.message });
   });
 
-  function watchSession(s, applicationId) {
+  function watchSession(s, projectId) {
     session = s;
     ids.sessionId = s.sessionId;
-    if (applicationId) ids.applicationId = applicationId;
+    if (projectId) {
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectId)) ids.applicationId = projectId;
+      else ids.apiKey = projectId;
+    }
     s.on({
       sessionConnected: function () {
         ids.connectionId = s.connection && s.connection.connectionId;
@@ -174,6 +178,7 @@ export function createVonageDiagnostics(OT, options) {
     return {
       createdAt: new Date().toISOString(),
       recordingSince: startedAt,
+      sdkPackage: opts.sdkPackage,
       sdkVersion: opts.sdkVersion,
       appVersion: opts.appVersion,
       ids: JSON.parse(JSON.stringify(ids)),

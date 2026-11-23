@@ -8,8 +8,9 @@
     npx http-server <this folder> -p 8080     or     python3 -m http.server 8080
   Open http://localhost:8080/minimal-repro.html in each browser you test.
 
-  Paste the Application ID, session ID and a fresh token from your own server. They stay in the page:
-  nothing is put in the URL or sent anywhere except to Vonage by the SDK.
+  Paste the Application ID (Vonage Video) or the project API key (OpenTok), the session ID and a fresh token
+  from your own server. They stay in the page: nothing is put in the URL or sent anywhere except to Vonage by
+  the SDK. Pick the same client package the app ships.
 -->
 <html lang="en">
 <head>
@@ -31,12 +32,18 @@
   <h1>Vonage Video minimal repro</h1>
   <fieldset>
     <legend>Credentials (from your server)</legend>
-    <label>Application ID <input id="appId" type="text" autocomplete="off"></label>
+    <label>Application ID, or OpenTok API key <input id="appId" type="text" autocomplete="off"></label>
     <label>Session ID <input id="sessionId" type="text" autocomplete="off"></label>
     <label>Token <input id="token" type="password" autocomplete="off"></label>
   </fieldset>
   <fieldset>
     <legend>Match the app's setup</legend>
+    <label>SDK package (same as the app)
+      <select id="sdkPackage">
+        <option value="@vonage/client-sdk-video">@vonage/client-sdk-video</option>
+        <option value="@opentok/client">@opentok/client</option>
+      </select>
+    </label>
     <label>SDK version (same as the app) <input id="sdkVersion" type="text" value="2.36.0"></label>
     <label><input id="sessionMigration" type="checkbox"> Session migration</label>
     <label><input id="relayOnly" type="checkbox"> Relay only (TURN), like a restrictive network</label>
@@ -60,7 +67,7 @@
     let OT = null;
     let diag = null;
     let session = null;
-    let loadedVersion = null;
+    let loadedVersion = null; // "<package>@<version>", to refuse a second, different SDK in the same page
 
     function log(...parts) {
       const line = `${new Date().toISOString()} ${parts.map(p => (typeof p === 'string' ? p : JSON.stringify(p))).join(' ')}`;
@@ -68,17 +75,21 @@
       $('log').scrollTop = $('log').scrollHeight;
     }
 
-    function loadSdk(version) {
+    const SDK_PACKAGES = new Set(['@vonage/client-sdk-video', '@opentok/client']);
+
+    function loadSdk(pkg, version) {
+      const wanted = `${pkg}@${version}`;
       if (loadedVersion) {
-        if (loadedVersion !== version) throw new Error(`SDK ${loadedVersion} already loaded; reload the page to change version`);
+        if (loadedVersion !== wanted) throw new Error(`SDK ${loadedVersion} already loaded; reload the page to change package or version`);
         return Promise.resolve(window.OT);
       }
+      if (!SDK_PACKAGES.has(pkg)) throw new Error(`unknown SDK package ${pkg}`);
       if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('SDK version must be an exact version, like 2.36.0');
       return new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = `https://unpkg.com/@vonage/client-sdk-video@${version}/dist/js/opentok.min.js`;
-        script.onload = () => { loadedVersion = version; resolve(window.OT); };
-        script.onerror = () => reject(new Error(`could not load SDK ${version}`));
+        script.src = `https://unpkg.com/${pkg}@${version}/dist/js/opentok.min.js`;
+        script.onload = () => { loadedVersion = wanted; resolve(window.OT); };
+        script.onerror = () => reject(new Error(`could not load SDK ${wanted}`));
         document.head.appendChild(script);
       });
     }
@@ -100,10 +111,14 @@
     async function join() {
       $('join').disabled = true;
       try {
-        OT = await loadSdk($('sdkVersion').value.trim());
+        OT = await loadSdk($('sdkPackage').value, $('sdkVersion').value.trim());
         // The IP proxy must be set before any other SDK call.
         if ($('proxyUrl').value.trim()) OT.setProxyUrl($('proxyUrl').value.trim());
-        diag ||= createVonageDiagnostics(OT, { sdkVersion: loadedVersion, logLevel: $('debugLogs').checked ? OT.DEBUG : null });
+        diag ||= createVonageDiagnostics(OT, {
+          sdkPackage: $('sdkPackage').value,
+          sdkVersion: $('sdkVersion').value.trim(),
+          logLevel: $('debugLogs').checked ? OT.DEBUG : null,
+        });
 
         const options = {};
         if ($('sessionMigration').checked) options.sessionMigration = true;
