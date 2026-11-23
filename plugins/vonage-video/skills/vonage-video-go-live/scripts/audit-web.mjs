@@ -12,18 +12,19 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const VERSION = '0.1.1';
+const VERSION = '0.2.0';
 const MAX_CODE = 200;
 
-// package name → role. Roles are what the checklist talks about.
+// package name → role. Roles are what the checklist talks about. The two web client packages ship the same
+// build, so both are `client-sdk`; the server SDK and credentials decide the platform (see `platform`).
 const PACKAGES = {
   '@vonage/client-sdk-video': 'client-sdk',
-  '@opentok/client': 'client-sdk-legacy',
+  '@opentok/client': 'client-sdk',
   '@vonage/video-client-network-test': 'network-test',
   'opentok-network-test-js': 'network-test',
   '@vonage/video': 'server-sdk',
   '@vonage/server-sdk': 'server-sdk',
-  opentok: 'server-sdk-legacy',
+  opentok: 'server-sdk-opentok',
   'twilio-video': 'twilio-client',
   twilio: 'twilio-server',
   '@capacitor/core': 'webview-runtime',
@@ -40,7 +41,8 @@ const on = names => String.raw`\??\.(?:on|once|addEventListener)\(\s*${Q}(?:${na
 const RULES = [
   ['session-init', String.raw`\binitSession\s*\(`],
   ['session-migration', String.raw`\bsessionMigration\b`],
-  ['legacy-api-key', String.raw`\binitSession\s*\(\s*[\w.$]*(?:api_?key|API_?KEY)\b|\b(?:OPENTOK|TOKBOX)_API_(?:KEY|SECRET)\b`],
+  ['opentok-credentials', String.raw`\binitSession\s*\(\s*[\w.$]*(?:api_?[Kk]ey|API_?KEY)\b|\b(?:OPENTOK|TOKBOX)_API_(?:KEY|SECRET)\b|\bnew\s+OpenTok\s*\(`],
+  ['vonage-credentials', String.raw`\bapplicationId\s*[:,)]|\bAPPLICATION_ID\b|\bnew\s+Video\s*\(\s*\{`],
   ['reconnect-events', on('sessionReconnecting|sessionReconnected|sessionDisconnected')],
   ['exception-handler', on('exception')],
   ['publish-retry', String.raw`\b(?:maxPublishTimeout|onRetry|fallbackOnPartialPermission)\b`],
@@ -69,7 +71,7 @@ const REJOIN_RE = /\binitSession\s*\(|\.connect\s*\(/;
 // A connect or initSession within this many lines after a reconnection handler is reported as a possible
 // app-driven rejoin. Timers anywhere in such a file are reported.
 const REJOIN_WINDOW = 15;
-const ENV_RE = /\b(?:process\.env|import\.meta\.env)(?:\.|\[\s*["'`])([A-Z0-9_]*(?:VONAGE|OPENTOK|TOKBOX|VIDEO)[A-Z0-9_]*)/g;
+const ENV_RE = /\b(?:process\.env|import\.meta\.env)(?:\.|\[\s*["'`])([A-Z0-9_]*(?:VONAGE|OPENTOK|TOKBOX|VIDEO|APPLICATION_ID)[A-Z0-9_]*)/g;
 
 const SCANNED = /\.(?:[cm]?js|jsx|ts|tsx|vue|svelte|astro|html?|ejs|hbs|php|erb|json)$/;
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', 'vendor']);
@@ -141,6 +143,50 @@ function lockedVersion(dir, name) {
   return null;
 }
 
+// Which platform the project's credentials are on: Vonage Video (Application ID + private key) or OpenTok
+// (API key + API secret). Only strong evidence decides `detected`; `mixed` needs strong evidence for both, which
+// the checklist treats as its own finding (A6). Package and variable names alone are `hints`:
+// - both web client packages ship the same build, so the client package never counts;
+// - the `opentok` Node package also runs on Vonage Video when given an Application ID and a private key, so the
+//   constructor's arguments decide, not the package;
+// - `@vonage/server-sdk` and generic names (API_KEY, applicationId) are used by other APIs and services too.
+const VONAGE_ARGS = /APPLICATION_ID|applicationId|application_id|PRIVATE_KEY|privateKey|private_key/;
+function detectPlatform(packages, checks, credentialVars) {
+  const evidence = { vonage: [], opentok: [] };
+  const hints = { vonage: [], opentok: [] };
+  for (const p of packages) {
+    if (p.name === '@vonage/video') evidence.vonage.push(`${p.file}: ${p.name}`);
+    else if (p.role === 'server-sdk') hints.vonage.push(`${p.file}: ${p.name}`);
+    if (p.role === 'server-sdk-opentok') hints.opentok.push(`${p.file}: ${p.name} (also runs on Vonage credentials)`);
+  }
+  for (const name of credentialVars) {
+    if (/OPENTOK|TOKBOX/.test(name)) evidence.opentok.push(`variable ${name}`);
+    else if (/APPLICATION_ID/.test(name)) hints.vonage.push(`variable ${name}`);
+  }
+  for (const h of checks['vonage-credentials'] || []) {
+    (/\bnew\s+Video\s*\(/.test(h.code) ? evidence : hints).vonage.push(`${h.file}:${h.line}`);
+  }
+  for (const h of checks['opentok-credentials'] || []) {
+    const where = `${h.file}:${h.line}`;
+    if (/\bnew\s+OpenTok\s*\(/.test(h.code)) (VONAGE_ARGS.test(h.code) ? evidence.vonage : evidence.opentok).push(where);
+    else if (/\b(?:OPENTOK|TOKBOX)_/.test(h.code)) evidence.opentok.push(where);
+    else hints.opentok.push(where);
+  }
+  for (const h of checks['token-generation'] || []) {
+    if (/\bgenerateClientToken\s*\(/.test(h.code)) evidence.vonage.push(`${h.file}:${h.line}`);
+    else if (/\bgenerateToken\s*\(/.test(h.code)) hints.opentok.push(`${h.file}:${h.line}`);
+  }
+  const strong = { vonage: evidence.vonage.length > 0, opentok: evidence.opentok.length > 0 };
+  const weak = { vonage: hints.vonage.length > 0, opentok: hints.opentok.length > 0 };
+  let detected = strong.vonage && strong.opentok ? 'mixed' : strong.vonage ? 'vonage' : strong.opentok ? 'opentok' : 'unknown';
+  let basis = detected === 'unknown' ? 'none' : 'evidence';
+  if (detected === 'unknown' && weak.vonage !== weak.opentok) {
+    detected = weak.vonage ? 'vonage' : 'opentok';
+    basis = 'hints only: confirm by reading the server code';
+  }
+  return { detected, basis, evidence, hints };
+}
+
 export function audit(root) {
   const files = listFiles(root).map(p => p.split(sep).join('/')).sort();
   const packages = [];
@@ -203,6 +249,7 @@ export function audit(root) {
   ]);
   return {
     files,
+    platform: detectPlatform(packages, checks, [...credentialVars]),
     packages,
     cdn,
     clientSdkSources: [...clientSources],
