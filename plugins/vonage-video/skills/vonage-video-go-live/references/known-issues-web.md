@@ -1,7 +1,8 @@
 # Known issues — Vonage Video web SDK
 
 Issues fixed in public releases of the web client SDK (`@vonage/client-sdk-video`, also loaded from the
-CDN as `opentok.js`). Each row names the symptom and the versions whose public release notes list the fix.
+CDN as `opentok.js`). OpenTok projects' `@opentok/client` is published with the same version numbers and the
+same build, so every row applies to it too. Each row names the symptom and the versions whose public release notes list the fix.
 Use it to decide whether the version an app ships is exposed to a problem on its target browsers.
 
 Sources: the [current release notes](https://developer.vonage.com/en/video/client-sdk/javascript/release-notes)
@@ -106,9 +107,9 @@ later minor line released after the fix also has it, unless the row says otherwi
 
 | Library | Current | Notes |
 |---|---|---|
-| Network test: `@vonage/video-client-network-test` (the same releases are also published as `opentok-network-test-js`) | 5.x | 5.x takes an Application ID and needs client SDK 2.35.1 or later. 3.x (2023–2025) and 4.x are older major versions: upgrade, and re-check the constructor and result fields against the README. The test needs its own routed session and a token with publish rights, not the call's session. `testQuality` is not supported in Firefox. |
+| Network test: `@vonage/video-client-network-test` (Vonage Video) or `opentok-network-test-js` (OpenTok) | 5.x | Two packages with the same version numbers but different configuration: the Vonage one takes `applicationId`, the OpenTok one `apiKey`. Use the one that matches the project's platform. Both need client SDK 2.35 or later (2.35.1 for promise forms). 3.x (2023–2025) and 4.x are older major versions: upgrade, and re-check the constructor and result fields against the README. The test needs its own routed session and a token with publish rights, not the call's session. `testQuality` is not supported in Firefox. |
 | Screen-sharing extension (`registerScreenSharingExtension`) | Not needed | Only very old Chrome and Opera versions needed an extension. Remove it. |
-| Server SDK for Node: `@vonage/video` | latest | Uses Application ID and private key. The legacy `opentok` package uses API key and secret. |
+| Server SDK for Node: `@vonage/video` (Vonage Video) or `opentok` (OpenTok) | latest | `@vonage/video` uses an Application ID and private key; `opentok` uses an API key and secret. Check the one the project's platform uses; do not recommend switching as a readiness fix. |
 
 Check current versions with `npm view <package> version` rather than trusting this table.
 
