@@ -8,6 +8,9 @@ numeric `code`. The same failure is also dispatched as an `exception` event on `
 and `title` (for example 1500, "Unable to Publish"), which is what most logs show. Record both. Error names
 per call are in the [Web SDK error reference](https://vonage.github.io/video-docs/video-js-reference/latest/Error.html).
 
+Every Application ID below means the project's identifier on its platform: the Application ID on Vonage
+Video, the project API key on OpenTok (see the `vonage-video` base skill). Triage is the same on both.
+
 ## 0. Before any stage
 
 1. **SDK version.** Find the version that actually ran (lockfile, CDN URL, or the bundle). Check
@@ -25,8 +28,8 @@ Symptom: connect fails, or never completes.
 
 | Error name | Likely cause | Check |
 |---|---|---|
-| `OT_AUTHENTICATION_ERROR` | Token expired, or made for another Application ID or session | Token generated per join, expiry, Application ID used on the server equals the one used on the client |
-| `OT_INVALID_SESSION_ID` | Session ID from another Application ID or environment, or truncated | Session created by the same Application ID; no whitespace |
+| `OT_AUTHENTICATION_ERROR` | Token expired, or made for another Application ID or session, or for the other platform (an OpenTok token with an Application ID, or a Vonage token with an API key) | Token generated per join, expiry, Application ID used on the server equals the one used on the client. On OpenTok projects, run `opentok-credentials`' checking script |
+| `OT_INVALID_SESSION_ID` | Session ID from another Application ID, environment or platform, or truncated | Session created by the same Application ID; no whitespace |
 | `OT_INVALID_HTTP_STATUS` | Malformed token (401) or other server rejection | Token copied whole; no extra encoding |
 | `OT_CONNECT_FAILED` | Network blocks Vonage signaling (`wss` on 443), proxy misconfigured, or CSP blocks it | Browser console for CSP errors; network test connectivity; proxy logs (`vonage-video-enterprise-network`) |
 | `OT_CONNECTION_LIMIT_EXCEEDED` | Session is full | Session size limits for the use case |

@@ -26,7 +26,7 @@ Prepared: <date>          By: <name / team>          Ticket: <number, if open>
 - Not affected: <what works, which is just as useful>
 
 ## Failing calls
-| UTC time | Application ID | Session ID | Connection ID | Stream ID | Browser / OS | Error name / exception code | Report ID |
+| UTC time | Application ID or OpenTok API key | Session ID | Connection ID | Stream ID | Browser / OS | Error name / exception code | Report ID |
 |---|---|---|---|---|---|---|---|
 
 ## Environment
