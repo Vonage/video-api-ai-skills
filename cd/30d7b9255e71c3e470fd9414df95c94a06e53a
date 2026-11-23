@@ -1,0 +1,46 @@
+plugins/vonage-video/skills/opentok-credentials/SKILL.md
+  s_1a1f4d7cd19477::t_672ffe6368633d 1-19,21-58,63-73,76-138,140-146
+  s_1a1f4d7cd19477::t_09a8815eb6d1af 20,139
+  s_1a1f4d7cd19477::t_d74f323b911366 59-62,74-75
+plugins/vonage-video/skills/opentok-credentials/scripts/opentok-credentials-validator.sh
+  s_1a1f4d7cd19477::t_e7f8e172aa0e13 340
+  s_1a1f4d7cd19477::t_5afea2b3714a91 134-141
+  s_1a1f4d7cd19477::t_76e3a2d66fce9b 279,294-300
+  s_1a1f4d7cd19477::t_965e74b6f1134a 53
+  s_1a1f4d7cd19477::t_0093c38a990489 2-38
+  s_1a1f4d7cd19477::t_95abeb104191a2 214-250,252-272
+  s_1a1f4d7cd19477::t_8bec3734217be6 155
+  s_1a1f4d7cd19477::t_8d4ed498f7cbf0 281,311,321-328
+  s_1a1f4d7cd19477::t_a6fdcb89f608af 79-80,251,334-339
+plugins/vonage-video/skills/opentok-to-vonage-video-web/scripts/detect.mjs
+  s_1a1f4d7cd19477::t_112b2299f1d84c 8-12,22,41,51-52,63,69-72,75-81,85-92,171-173,180-183,196,208
+  s_1a1f4d7cd19477::t_09a8815eb6d1af 1-7,13-21,23-40,42-50,53-62,64-68,93-170,174-179,184-195,197-207,209-223
+  s_1a1f4d7cd19477::t_88d923cff26c63 73-74,82-84
+plugins/vonage-video/skills/opentok-to-vonage-video-web/references/mapping.md
+  s_1a1f4d7cd19477::t_0075b0d2873a4f 1-35,37-72
+  s_1a1f4d7cd19477::t_474404247da398 36
+plugins/vonage-video/skills/opentok-to-vonage-video-web/references/plan-template.md
+  s_1a1f4d7cd19477::t_d74f323b911366 1-76
+plugins/vonage-video/skills/opentok-to-vonage-video-web/SKILL.md
+  s_1a1f4d7cd19477::t_474404247da398 132
+  s_1a1f4d7cd19477::t_0075b0d2873a4f 86
+  s_1a1f4d7cd19477::t_09a8815eb6d1af 1-85,87-131,133-143
+plugins/vonage-video/skills/opentok-to-vonage-video-web/references/report-template.md
+  s_1a1f4d7cd19477::t_a30069771bb524 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cd30d7b9255e71c3e470fd9414df95c94a06e53a",
+  "prompts": {},
+  "sessions": {
+    "s_1a1f4d7cd19477": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9e437829-f8dc-44fd-ab46-5bc2206679ed",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
