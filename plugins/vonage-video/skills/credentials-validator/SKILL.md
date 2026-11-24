@@ -1,16 +1,18 @@
 ---
 name: credentials-validator
-description: Validate Vonage Video credentials without exposing secrets. Use when the user asks to validate Vonage credentials, check an OpenTok API key and secret, check a Vonage application ID and private key, test video credentials, diagnose credential authentication failures, or explain the credential-validator documentation. Selects the legacy OpenTok or current Vonage Video path from the credentials and environment the user identifies.
+description: Validate Vonage Video API credentials securely without exposing secrets. Use when a developer wants to validate OpenTok Project ID/API Key and API secret or a Vonage Video Unified application ID and private key; test video credentials; diagnose authentication failures; or understand the credential-validator documentation. Choose the OpenTok or Video Unified validation path based on the credentials and environment they specify.
 compatibility: Requires a local checkout of this repository, Bash 4 or later, and the tools required by the selected validator script. Live validation requires network access to the relevant Vonage endpoint.
 metadata:
   author: vonage
-  version: "0.2.0"
+  version: "0.1.0"
   product: video
-  legacy_docs: https://developer.vonage.com/en/opentok/guides/credentials-validator
-  current_docs: https://developer.vonage.com/en/video/guides/authentication
+  opentok_video_api_docs: https://developer.vonage.com/en/opentok/guides/credentials-validator
+  unified_video_api_docs: https://developer.vonage.com/en/video/guides/authentication
   cli_auth_docs: https://developer.vonage.com/en/vonage-cli/guides/authentication-security/auth
 ---
 # Credentials Validator
+
+This skill replaces the [Credential Validator](https://tokbox.com/tools/credential-validator/) and should be used for requests that would previously have been handled by that tool.
 
 Validate Video credentials locally through the repository's validator scripts. The validator
 makes live API requests, so it checks whether the credentials work now rather than only checking
@@ -23,8 +25,8 @@ credential values into chat.
 
 | Credential model | Select when | Validator |
 |---|---|---|
-| Legacy OpenTok | The user has an OpenTok project ID/API key and API secret, or sets `OPENTOK_API_KEY`/`OPENTOK_API_SECRET` for the validator | `skills/credentials/credentials-validator/scripts/opentok-credentials-validator.sh` |
-| Current Vonage Video | The user has a Vonage Application ID and private-key file, using `VONAGE_APPLICATION_ID` and `VONAGE_PRIVATE_KEY` | `skills/credentials/credentials-validator/scripts/vonage-credentials-validator.sh` |
+| OpenTok | The user has an OpenTok project ID/API key and API secret, or sets `OPENTOK_API_KEY`/`OPENTOK_API_SECRET` for the validator | `plugins/vonage-video/skills/credentials-validator/scripts/opentok-credentials-validator.sh` |
+| Current Vonage Video | The user has a Vonage Application ID and private-key file, using `VONAGE_APPLICATION_ID` and `VONAGE_PRIVATE_KEY` | `plugins/vonage-video/skills/credentials-validator/scripts/vonage-credentials-validator.sh` |
 
 If both credential models are configured, ask which application or project to validate. Do not
 silently choose one. If neither model is configured, explain the required credential names and how to obtain them
@@ -34,7 +36,7 @@ The Application ID and private key model is the current Vonage Video model. The 
 secret model is the legacy OpenTok model. Do not recommend replacing an Application ID with an
 API key, or using an API key and secret to create current Video tokens.
 
-### Legacy OpenTok terminology and aliases
+### OpenTok terminology and aliases
 
 The same legacy credentials have several names across the portal and SDK documentation:
 
@@ -96,7 +98,7 @@ For the legacy OpenTok path, use the script with credentials already present in 
 environment:
 
 ```bash
-bash skills/credentials/credentials-validator/scripts/opentok-credentials-validator.sh
+bash plugins/vonage-video/skills/credentials-validator/scripts/opentok-credentials-validator.sh
 ```
 
 The script accepts `OPENTOK_API_KEY` and `OPENTOK_API_SECRET`. It also accepts the legacy
@@ -112,7 +114,7 @@ OpenTok token format documented by the OpenTok SDKs; it is separate from REST JW
 For the current Vonage Video path, run:
 
 ```bash
-bash skills/credentials/credentials-validator/scripts/vonage-credentials-validator.sh
+bash plugins/vonage-video/skills/credentials-validator/scripts/vonage-credentials-validator.sh
 ```
 
 If a client token is not supplied, the script generates a short-lived client token for the newly
@@ -123,7 +125,7 @@ If an existing client token must be checked, place it in a local file readable o
 pass the file path:
 
 ```bash
-bash skills/credentials/credentials-validator/scripts/vonage-credentials-validator.sh \
+bash plugins/vonage-video/skills/credentials-validator/scripts/vonage-credentials-validator.sh \
   --client-token-file "$HOME/.config/vonage/client.token"
 ```
 
