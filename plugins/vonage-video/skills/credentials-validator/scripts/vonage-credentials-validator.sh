@@ -1,239 +1,294 @@
 #!/usr/bin/env bash
+#
+# Vonage Video credentials validator
+# ----------------------------------
+# Validates an Application ID and private key by:
+#   1. Checking and parsing the local PKCS#8 key
+#   2. Creating a Video session with a signed REST JWT
+#   3. Validating an optional client token locally
+#
+# Requirements: Bash 4+, curl, openssl, and Python 3 (jq is optional).
+#
+# Usage:
+#   export VONAGE_APPLICATION_ID="your-application-id"
+#   export VONAGE_PRIVATE_KEY="$HOME/.config/vonage/private.key"
+#   bash vonage-credentials-validator.sh
+#   bash vonage-credentials-validator.sh --client-token-file "$HOME/.config/vonage/client.token"
+#
+# Options: --client-token-file PATH, --client-token TOKEN, -h|--help.
+# A token file is safer than passing a token as a command-line argument.
+
 set -euo pipefail
 [[ $- == *x* ]] && set +x
 
-EXITCODE=0
+# ---------- configuration ----------
 VONAGE_APPLICATION_ID="${VONAGE_APPLICATION_ID:-}"
 VONAGE_PRIVATE_KEY="${VONAGE_PRIVATE_KEY:-${VONAGE_PRIVATE_KEY_PATH:-}}"
-CLIENT_TOKEN=""
-TMPDIR_WORK=$(mktemp -d)
-chmod 700 "${TMPDIR_WORK}"
-cleanup() { rm -rf "${TMPDIR_WORK}"; }
-trap cleanup EXIT TERM INT HUP
+VIDEO_API_URL='https://video.api.vonage.com'
+CLIENT_TOKEN=''
+EXITCODE=0
+WORK_DIR=''
 
-pass() { printf '[PASS] %s\n' "$*"; }
-info() { printf '[INFO] %s\n' "$*"; }
-warn() { printf '[WARN] %s\n' "$*"; }
-fail() { printf '[FAIL] %s\n' "$*"; EXITCODE=1; }
+# ---------- flags ----------
+usage() {
+  sed -n '2,/^$/p' "$0" | sed 's/^#\s\?//'
+  cat <<'EOF'
 
-b64url_encode() {
-  openssl base64 -A | tr -d $'\n=' | tr '+/' '-_'
+Options:
+  --client-token-file PATH  Read a client token from a local file.
+  --client-token TOKEN     Validate a token value (prefer a token file).
+  -h, --help               Show this help.
+EOF
 }
 
-b64url_decode() {
-  local input="$1"
-  local n=${#input}
-  local pad=$(( (4 - n % 4) % 4 ))
-  local padding=''
-  if (( pad > 0 )); then
-    padding=$(printf '%0.s=' $(seq 1 "$pad"))
-  fi
-  local padded="${input}${padding}"
-  printf '%s' "$padded" | tr -- '-_' '+/' | openssl base64 -d -A
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --client-token-file)
+      [[ $# -ge 2 && -r "$2" ]] || { fail=''; printf '[FAIL] --client-token-file path is not readable\n'; EXITCODE=1; break; }
+      CLIENT_TOKEN=$(cat "$2"); shift 2 ;;
+    --client-token)
+      [[ $# -ge 2 ]] || { printf '[FAIL] --client-token requires a value\n'; EXITCODE=1; break; }
+      CLIENT_TOKEN="$2"; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf '[FAIL] Unknown option: %s\n' "$1" >&2; exit 2 ;;
+  esac
+done
+
+# ---------- output and helpers ----------
+color() {
+  [[ -t 1 ]] && printf '\033[%sm%s\033[0m' "$1" "$2" || printf '%s' "$2"
 }
 
-json_field() {
-  local field="$1"
-  if command -v jq >/dev/null 2>&1; then
-    jq -r --arg field "$field" '.[$field] // empty'
-  else
-    python3 -c 'import json,sys
-v=json.load(sys.stdin).get(sys.argv[1])
-print("" if v is None else v)' "$field"
-  fi
+pass() {
+  printf '%s %s\n' "$(color '1;32' '[PASS]')" "$*"
+}
+
+info() {
+  printf '%s %s\n' "$(color '1;34' '[INFO]')" "$*"
+}
+
+warn() {
+  printf '%s %s\n' "$(color '1;33' '[WARN]')" "$*"
+}
+
+fail() {
+  printf '%s %s\n' "$(color '1;31' '[FAIL]')" "$*"
+  EXITCODE=1
+}
+
+json_claim() {
+  local path="$1"
+  python3 -c 'import json,sys
+v=json.load(sys.stdin)
+for part in sys.argv[1].split("."):
+ v=v.get(part) if isinstance(v,dict) else None
+print("" if v is None else (json.dumps(v,separators=(",",":")) if isinstance(v,(dict,list)) else v))' "$path"
 }
 
 session_id_from_response() {
-  if command -v jq >/dev/null 2>&1; then
-    jq -r 'if type == "array" then .[0].session_id // empty else .session_id // .id // empty end'
-  else
-    python3 -c 'import json,sys
+  python3 -c 'import json,sys
 v=json.load(sys.stdin)
 if isinstance(v,list): v=v[0] if v else {}
-print(v.get("session_id",v.get("id","")))'
+print(v.get("session_id",v.get("id","")) if isinstance(v,dict) else "")'
+}
+
+acl_path() {
+  python3 -c 'import json,sys; v=json.load(sys.stdin); print(next(iter(v.get("acl",{}).get("paths",{})),""))'
+}
+
+b64url_encode() {
+  openssl base64 -A | tr '+/' '-_' | tr -d '='
+}
+
+b64url_decode() {
+  local value="$1"
+  value="${value}$(printf '%*s' $(( (4 - ${#value} % 4) % 4 )) '' | tr ' ' '=')"
+  printf '%s' "$value" | tr '_-' '/+' | openssl base64 -d -A 2>/dev/null
+}
+
+# ---------- local key and REST credential checks ----------
+validate_private_key() {
+  if [[ -z "$VONAGE_PRIVATE_KEY" ]]; then
+    fail 'VONAGE_PRIVATE_KEY is required'
+    return
+  fi
+
+  if [[ ! -r "$VONAGE_PRIVATE_KEY" ]]; then
+    fail 'VONAGE_PRIVATE_KEY path is not readable'
+    return
+  fi
+
+  if [[ "$(head -n1 "$VONAGE_PRIVATE_KEY" 2>/dev/null || true)" != '-----BEGIN PRIVATE KEY-----' ]]; then
+    fail 'VONAGE_PRIVATE_KEY must be an unencrypted PKCS#8 PEM file'
+    return
+  fi
+
+  if openssl pkey -in "$VONAGE_PRIVATE_KEY" -pubout -out "$WORK_DIR/public.pem" >/dev/null 2>&1; then
+    pass 'Private key is a readable PKCS#8 PEM file'
+  else
+    fail 'VONAGE_PRIVATE_KEY could not be parsed'
   fi
 }
 
-claim() {
-  local path="$1"
-  python3 -c 'import json,sys
-value=json.load(sys.stdin)
-for part in sys.argv[1].split("."):
-    value=value.get(part) if isinstance(value,dict) else None
-if value is None: print("")
-elif isinstance(value,(dict,list)): print(json.dumps(value,separators=(",",":")))
-else: print(value)' "$path"
+generate_rest_jwt() {
+  local now jti header payload unsigned signature
+  now=$(date +%s)
+  jti=$(python3 -c 'import uuid; print(uuid.uuid4())')
+  header=$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64url_encode)
+  payload=$(printf '{"application_id":"%s","jti":"%s","iat":%s,"exp":%s}' "$VONAGE_APPLICATION_ID" "$jti" "$now" "$((now + 300))" | b64url_encode)
+  unsigned="${header}.${payload}"
+  signature=$(printf '%s' "$unsigned" | openssl dgst -sha256 -sign "$VONAGE_PRIVATE_KEY" | openssl base64 -A | tr '+/' '-_' | tr -d '=')
+  JWT="${unsigned}.${signature}"
+  info 'Generated REST JWT with 300s lifetime'
 }
 
-acl_first_path() {
-  python3 -c 'import json,sys
-value=json.load(sys.stdin)
-paths=value.get("acl",{}).get("paths",{})
-print(next(iter(paths), ""))'
+create_session() {
+  info "Step 2 — POST ${VIDEO_API_URL}/session/create (archiveMode=manual, p2p.preference=routed)"
+  if ! HTTP_STATUS=$(curl -sS --max-time 30 --connect-timeout 10 -o "$WORK_DIR/session-response" -w '%{http_code}' \
+      -X POST "$VIDEO_API_URL/session/create" \
+      -H "Authorization: Bearer ${JWT}" \
+      -H 'Accept: application/json' \
+      -H 'Content-Type: application/x-www-form-urlencoded' \
+      --data 'archiveMode=manual&p2p.preference=routed&location='); then
+    HTTP_STATUS=000
+  fi
+
+  case "$HTTP_STATUS" in
+    200|201)
+      SESSION_ID=$(session_id_from_response <"$WORK_DIR/session-response" || true)
+      if [[ -n "$SESSION_ID" ]]; then
+        pass 'Vonage Video session created'
+      else
+        warn 'Vonage Video session was created, but the response had no session ID'
+      fi
+      ;;
+    401|403)
+      fail 'Vonage rejected the Application ID or private key. Verify that both belong to the same application.'
+      ;;
+    000|5??)
+      warn "Vonage Video API unavailable (HTTP $HTTP_STATUS); validation is inconclusive"
+      ;;
+    *)
+      fail "Vonage Video session creation failed (HTTP $HTTP_STATUS). Check the application, endpoint, and request parameters."
+      ;;
+  esac
 }
 
+# ---------- client token checks ----------
 generate_client_token() {
-  local token_now token_jti token_header token_payload token_unsigned token_signature
-  token_now=$(date +%s)
-  token_jti=$(python3 -c 'import uuid; print(uuid.uuid4())')
-  token_header=$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64url_encode)
-  token_payload=$(printf '{"application_id":"%s","iat":%s,"jti":"%s","exp":%s,"sub":"video","scope":"session.connect","session_id":"%s","role":"publisher","acl":{"paths":{"/session/**":{}}}}' \
-    "${VONAGE_APPLICATION_ID}" "${token_now}" "${token_jti}" "$((token_now + 86400))" "${SESSION_ID}" | b64url_encode)
-  token_unsigned="${token_header}.${token_payload}"
-  _prev_x=; [[ $- == *x* ]] && _prev_x=x
-  set +x
-  token_signature=$(printf '%s' "${token_unsigned}" | openssl dgst -sha256 \
-    -sign "${VONAGE_PRIVATE_KEY}" | openssl base64 -A | tr -d $'\n=' | tr '+/' '-_')
-  [[ "${_prev_x}" == x ]] && set -x || true
-  CLIENT_TOKEN="${token_unsigned}.${token_signature}"
+  local now jti header payload unsigned signature
+  now=$(date +%s)
+  jti=$(python3 -c 'import uuid; print(uuid.uuid4())')
+  header=$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64url_encode)
+  payload_json=$(printf '%s' \
+    "{\"application_id\":\"${VONAGE_APPLICATION_ID}\"," \
+    "\"iat\":${now},\"jti\":\"${jti}\",\"exp\":$((now + 86400))," \
+    "\"sub\":\"video\",\"scope\":\"session.connect\"," \
+    "\"session_id\":\"${SESSION_ID}\",\"role\":\"publisher\"," \
+    "\"acl\":{\"paths\":{\"/session/**\":{}}}}")
+  payload=$(printf '%s' "$payload_json" | b64url_encode)
+  unsigned="${header}.${payload}"
+  signature=$(printf '%s' "$unsigned" | openssl dgst -sha256 -sign "$VONAGE_PRIVATE_KEY" | openssl base64 -A | tr '+/' '-_' | tr -d '=')
+  CLIENT_TOKEN="${unsigned}.${signature}"
+  info 'Generated a client token for the validated session; token value suppressed'
 }
 
-if [[ -z "${VONAGE_APPLICATION_ID}" ]]; then
+validate_token_format() {
+  IFS='.' read -r TOKEN_HEADER TOKEN_PAYLOAD TOKEN_SIGNATURE EXTRA <<<"$CLIENT_TOKEN"
+  [[ -n "$TOKEN_HEADER" && -n "$TOKEN_PAYLOAD" && -n "$TOKEN_SIGNATURE" && -z "${EXTRA:-}" ]] || {
+    fail 'Client token is not a JWT with exactly three segments'
+    return 1
+  }
+}
+
+validate_token_signature() {
+  local algorithm
+  algorithm=$(b64url_decode "$TOKEN_HEADER" | json_claim alg 2>/dev/null || true)
+  if [[ "$algorithm" != RS256 ]]; then
+    fail 'Client token algorithm is not RS256'
+    return
+  fi
+
+  if b64url_decode "$TOKEN_SIGNATURE" >"$WORK_DIR/client-signature" \
+      && printf '%s' "${TOKEN_HEADER}.${TOKEN_PAYLOAD}" \
+      | openssl dgst -sha256 -verify "$WORK_DIR/public.pem" \
+          -signature "$WORK_DIR/client-signature" >/dev/null 2>&1; then
+    pass 'Client token signature is valid'
+  else
+    fail 'Client token signature is invalid'
+  fi
+}
+
+validate_token_claims() {
+  local claims app exp iat sub scope acl now
+  claims=$(b64url_decode "$TOKEN_PAYLOAD" || true)
+  [[ "$claims" == \{* ]] || { fail 'Client token payload could not be decoded'; return; }
+  app=$(printf '%s' "$claims" | json_claim application_id)
+  if [[ "$app" == "$VONAGE_APPLICATION_ID" ]]; then
+    pass 'Client token application ID matches'
+  else
+    fail 'Client token application ID does not match'
+  fi
+
+  sub=$(printf '%s' "$claims" | json_claim sub)
+  if [[ "$sub" == video ]]; then
+    pass 'Client token sub is video'
+  else
+    fail 'Client token sub is not video'
+  fi
+
+  scope=$(printf '%s' "$claims" | json_claim scope)
+  if [[ "$scope" == session.connect ]]; then
+    pass 'Client token scope is session.connect'
+  else
+    fail 'Client token scope is not session.connect'
+  fi
+
+  exp=$(printf '%s' "$claims" | json_claim exp)
+  iat=$(printf '%s' "$claims" | json_claim iat)
+  now=$(date +%s)
+  if [[ "$exp" =~ ^[0-9]+$ && "$exp" -gt "$now" ]]; then
+    pass 'Client token is not expired'
+  else
+    fail 'Client token is expired or has no exp claim'
+  fi
+
+  if [[ "$iat" =~ ^[0-9]+$ && "$exp" =~ ^[0-9]+$ && $((exp - iat)) -gt 86400 ]]; then
+    warn 'Client token TTL exceeds 24 hours'
+  fi
+  acl=$(printf '%s' "$claims" | acl_path)
+  case "$acl" in
+    '') fail 'Client token ACL claim is absent' ;;
+    '/**') fail 'Client token ACL is unrestricted (/**)' ;;
+    '/session/**'|'/*/session/**') pass 'Client token ACL permits Video session access' ;;
+    *) warn 'Client token ACL does not match a known Video session path' ;;
+  esac
+}
+validate_client_token() {
+  if [[ -z "$CLIENT_TOKEN" ]]; then
+    info 'No client token supplied; client-token checks skipped'
+    return
+  fi
+
+  info 'Step 3 — validating client token locally'
+  validate_token_format || return
+  validate_token_signature
+  validate_token_claims
+}
+
+# ---------- validation ----------
+WORK_DIR=$(mktemp -d); chmod 700 "$WORK_DIR"; trap 'rm -rf "$WORK_DIR"' EXIT TERM INT HUP
+if [[ -z "$VONAGE_APPLICATION_ID" ]]; then
   fail 'VONAGE_APPLICATION_ID is required'
-elif [[ -z "${VONAGE_PRIVATE_KEY}" ]]; then
-  fail 'VONAGE_PRIVATE_KEY is required'
-elif [[ ! -r "${VONAGE_PRIVATE_KEY}" ]]; then
-  fail 'VONAGE_PRIVATE_KEY path is not readable'
-elif ! [[ "${VONAGE_APPLICATION_ID}" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
+elif ! [[ "$VONAGE_APPLICATION_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
   fail 'VONAGE_APPLICATION_ID must be a valid UUID'
 else
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      --client-token)
-        if [[ $# -lt 2 ]]; then fail '--client-token requires a value'; break; fi
-        CLIENT_TOKEN="$2"
-        shift 2
-        ;;
-      --client-token-file)
-        if [[ $# -lt 2 || ! -r "$2" ]]; then fail '--client-token-file path is not readable'; break; fi
-        _prev_x=; [[ $- == *x* ]] && _prev_x=x
-        set +x
-        CLIENT_TOKEN=$(cat "$2")
-        [[ "${_prev_x}" == x ]] && set -x || true
-        shift 2
-        ;;
-      *) fail "unknown argument: $1"; shift ;;
-    esac
-  done
-
+  validate_private_key
   if (( EXITCODE == 0 )); then
-    KEY_HEADER=''
-    _prev_x=; [[ $- == *x* ]] && _prev_x=x
-    set +x
-    KEY_HEADER=$(head -n1 "${VONAGE_PRIVATE_KEY}" 2>/dev/null || true)
-    [[ "${_prev_x}" == x ]] && set -x || true
-    if [[ "${KEY_HEADER}" != '-----BEGIN PRIVATE KEY-----' ]]; then
-      fail 'VONAGE_PRIVATE_KEY must be an unencrypted PKCS#8 PEM file'
-    else
-      _prev_x=; [[ $- == *x* ]] && _prev_x=x
-      set +x
-      if ! openssl pkey -in "${VONAGE_PRIVATE_KEY}" -pubout -out "${TMPDIR_WORK}/public.pem" 2>/dev/null; then
-        fail 'VONAGE_PRIVATE_KEY could not be parsed'
-      fi
-      [[ "${_prev_x}" == x ]] && set -x || true
-    fi
-  fi
-
-  if (( EXITCODE == 0 )); then
-    NOW=$(date +%s)
-    JTI=$(python3 -c 'import uuid; print(uuid.uuid4())')
-    HEADER=$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64url_encode)
-    PAYLOAD=$(printf '{"application_id":"%s","jti":"%s","iat":%s,"exp":%s}' \
-      "${VONAGE_APPLICATION_ID}" "${JTI}" "${NOW}" "$((NOW + 300))" | b64url_encode)
-    UNSIGNED="${HEADER}.${PAYLOAD}"
-    _prev_x=; [[ $- == *x* ]] && _prev_x=x
-    set +x
-    if ! SIGNATURE=$(printf '%s' "${UNSIGNED}" | openssl dgst -sha256 \
-        -sign "${VONAGE_PRIVATE_KEY}" | openssl base64 -A | tr -d $'\n=' | tr '+/' '-_'); then
-      [[ "${_prev_x}" == x ]] && set -x || true
-      fail 'RS256 signing failed; use an unencrypted PKCS#8 PEM private key'
-    else
-      [[ "${_prev_x}" == x ]] && set -x || true
-    fi
-  fi
-
-  if (( EXITCODE == 0 )); then
-    JWT="${UNSIGNED}.${SIGNATURE}"
-    RESPONSE_FILE="${TMPDIR_WORK}/session-response"
-    if ! HTTP_STATUS=$(curl -sS --max-time 30 --connect-timeout 10 \
-        -o "${RESPONSE_FILE}" -w '%{http_code}' -X POST \
-        'https://video.api.vonage.com/session/create' \
-        -H "Authorization: Bearer ${JWT}" \
-        -H 'Accept: application/json' \
-        -H 'Content-Type: application/x-www-form-urlencoded' \
-        --data 'archiveMode=manual&p2p.preference=routed&location='); then
-      HTTP_STATUS=000
-    fi
-    case "${HTTP_STATUS}" in
-      200|201)
-        SESSION_ID=$(session_id_from_response <"${RESPONSE_FILE}" || true)
-        [[ -n "${SESSION_ID}" ]] && pass 'Vonage Video session created' || warn 'Vonage Video session created but response had no session ID'
-        ;;
-      401|403) fail 'Vonage Application ID or private key was rejected by the Video API' ;;
-      000|5??) warn "Vonage Video API unavailable (HTTP ${HTTP_STATUS}); validation is inconclusive" ;;
-      *) fail "Vonage Video session creation failed (HTTP ${HTTP_STATUS})" ;;
-    esac
-  fi
-
-  if [[ -z "${CLIENT_TOKEN}" && -n "${SESSION_ID:-}" && "${HTTP_STATUS:-}" == 200 ]]; then
-    generate_client_token
-    info 'Generated a client token for the validated session; token value suppressed'
-  fi
-
-  if [[ -z "${CLIENT_TOKEN}" ]]; then
-    info '--client-token not supplied; client-token checks skipped'
-  elif (( EXITCODE == 0 || EXITCODE == 1 )); then
-    IFS='.' read -r TOKEN_HEADER TOKEN_PAYLOAD TOKEN_SIGNATURE <<<"${CLIENT_TOKEN}"
-    if [[ -z "${TOKEN_PAYLOAD:-}" || -z "${TOKEN_SIGNATURE:-}" || "${CLIENT_TOKEN}" == *.*.*.* ]]; then
-      fail 'client token is not a JWT with exactly three segments'
-    else
-      TOKEN_ALG=$(printf '%s' "${TOKEN_HEADER}" | python3 -c 'import base64,json,sys
-value=sys.stdin.read()
-value += "=" * ((4-len(value)%4)%4)
-print(json.loads(base64.urlsafe_b64decode(value)).get("alg", ""))' 2>/dev/null || true)
-      if [[ "${TOKEN_ALG}" != RS256 ]]; then
-        fail 'client token algorithm is not RS256'
-      fi
-      _prev_x=; [[ $- == *x* ]] && _prev_x=x
-      set +x
-      if ! b64url_decode "${TOKEN_SIGNATURE}" >"${TMPDIR_WORK}/client-signature" 2>/dev/null || \
-         ! printf '%s' "${TOKEN_HEADER}.${TOKEN_PAYLOAD}" | openssl dgst -sha256 \
-           -verify "${TMPDIR_WORK}/public.pem" -signature "${TMPDIR_WORK}/client-signature" \
-           >/dev/null 2>&1; then
-        [[ "${_prev_x}" == x ]] && set -x || true
-        fail 'client token signature is invalid'
-      else
-        [[ "${_prev_x}" == x ]] && set -x || true
-        pass 'client token signature is valid'
-      fi
-      CLAIMS=$(b64url_decode "${TOKEN_PAYLOAD}" 2>/dev/null || true)
-      if [[ "${CLAIMS}" != \{* ]]; then
-        fail 'client token payload could not be decoded'
-      else
-        TOKEN_APPLICATION_ID=$(printf '%s' "${CLAIMS}" | claim application_id)
-        [[ "${TOKEN_APPLICATION_ID}" == "${VONAGE_APPLICATION_ID}" ]] && pass 'client token application ID matches' || fail 'client token application ID does not match'
-        TOKEN_NOW=$(date +%s)
-        TOKEN_EXP=$(printf '%s' "${CLAIMS}" | claim exp)
-        TOKEN_IAT=$(printf '%s' "${CLAIMS}" | claim iat)
-        TOKEN_SUB=$(printf '%s' "${CLAIMS}" | claim sub)
-        TOKEN_SCOPE=$(printf '%s' "${CLAIMS}" | claim scope)
-        TOKEN_ACL=$(printf '%s' "${CLAIMS}" | acl_first_path || true)
-        [[ "${TOKEN_SUB}" == video ]] && pass 'client token sub is video' || fail 'client token sub is not video'
-        [[ "${TOKEN_SCOPE}" == session.connect ]] && pass 'client token scope is session.connect' || fail 'client token scope is not session.connect'
-        if [[ -z "${TOKEN_EXP}" || "${TOKEN_EXP}" -le "${TOKEN_NOW}" ]]; then fail 'client token is expired or has no exp claim'; else pass 'client token is not expired'; fi
-        if [[ -n "${TOKEN_IAT}" && -n "${TOKEN_EXP}" && $((TOKEN_EXP - TOKEN_IAT)) -gt 86400 ]]; then warn 'client token TTL exceeds 24 hours (VRR-868)'; fi
-        if [[ -z "${TOKEN_ACL}" ]]; then
-          fail 'client token acl claim is absent'
-        elif [[ "${TOKEN_ACL}" == '/**' ]]; then
-          fail 'client token ACL is unrestricted (/**)'
-        elif [[ "${TOKEN_ACL}" == '/session/**' || "${TOKEN_ACL}" == '/*/session/**' ]]; then
-          pass 'client token ACL permits Video session access'
-        else
-          warn 'client token ACL does not match a known Video session path'
-        fi
-      fi
-    fi
+    generate_rest_jwt
+    create_session
+    if [[ -z "$CLIENT_TOKEN" && -n "${SESSION_ID:-}" && "$HTTP_STATUS" =~ ^20[01]$ ]]; then generate_client_token; fi
+    validate_client_token
   fi
 fi
-
-exit "${EXITCODE}"
+exit "$EXITCODE"
