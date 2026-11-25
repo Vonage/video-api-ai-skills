@@ -270,3 +270,12 @@ on the answer first.
 - `vonage-video-active-speaker` — detecting the current speaker from audio levels for speaker
   layouts and highlights.
   `npx skills add Vonage/video-api-ai-skills --skill vonage-video-active-speaker`
+- `vonage-video-reconnection` — how the SDK recovers from network drops and server rotation, and
+  when the app may rejoin.
+  `npx skills add Vonage/video-api-ai-skills --skill vonage-video-reconnection`
+- `vonage-video-go-live` — production readiness audit before launch or cutover.
+  `npx skills add Vonage/video-api-ai-skills --skill vonage-video-go-live`
+- `vonage-video-diagnostics` — triaging failures and building a support bundle.
+  `npx skills add Vonage/video-api-ai-skills --skill vonage-video-diagnostics`
+- `vonage-video-enterprise-network` — proxies, TURN and firewalls on restrictive networks.
+  `npx skills add Vonage/video-api-ai-skills --skill vonage-video-enterprise-network`

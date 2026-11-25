@@ -206,7 +206,8 @@ async function joinRoom({ applicationId, sessionId, token, identity }, connectOp
   // disconnected, and the Session keeps every handler added to it. Joining the same room again
   // in this page would add a second set, and every event would be handled twice. So this call's
   // handlers go in one object that is removed when the call ends or fails to start.
-  const session = OT.initSession(applicationId, sessionId);
+  // sessionMigration keeps the call connected through Vonage server rotation (off by default).
+  const session = OT.initSession(applicationId, sessionId, { sessionMigration: true });
   const sessionHandlers = {
     // Session handlers for this call: recipe-subscribe.md, recipe-event-handling.md.
     // Added before connect(): the events for participants and streams already in the

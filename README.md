@@ -60,6 +60,10 @@ For Kiro, use `-a kiro-cli`. To update, run `npx skills update`.
 | [`vonage-video-signaling`](plugins/vonage-video/skills/vonage-video-signaling/SKILL.md) | sdk | task | In-session messaging, the echo rule, delivery during reconnection |
 | [`vonage-video-quality`](plugins/vonage-video/skills/vonage-video-quality/SKILL.md) | sdk | task | Media statistics, cumulative-counter deltas, stopping pollers on disconnect |
 | [`vonage-video-active-speaker`](plugins/vonage-video/skills/vonage-video-active-speaker/SKILL.md) | sdk | task | Active speaker from audio levels, smoothing and hold times, clearing speaker state |
+| [`vonage-video-reconnection`](plugins/vonage-video/skills/vonage-video-reconnection/SKILL.md) | sdk | task | SDK-owned reconnection, server rotation and session migration, media path changes, disconnect reasons, safe rejoin |
+| [`vonage-video-go-live`](plugins/vonage-video/skills/vonage-video-go-live/SKILL.md) | production | workflow | Read-only readiness audit: SDK known issues, Application ID parity, test matrix, rollout; GO / NO-GO report |
+| [`vonage-video-diagnostics`](plugins/vonage-video/skills/vonage-video-diagnostics/SKILL.md) | production | workflow | Triage by failing stage, media path (ICE) evidence, minimal repro, support bundle without sharing source code |
+| [`vonage-video-enterprise-network`](plugins/vonage-video/skills/vonage-video-enterprise-network/SKILL.md) | production | workflow | Firewall allow lists, IP proxy (nginx sample), configurable TURN, allowed IP list, verification, customer IT doc |
 | [`twilio-to-vonage-video-web`](plugins/vonage-video/skills/twilio-to-vonage-video-web/SKILL.md) | migration | workflow | Twilio Video web app → Vonage: detect, analyze, plan, approval, apply, report |
 
 ## Layout
@@ -81,6 +85,7 @@ plugins/
 docs/
   sdk-skills.md             # rules for SDK skills (vonage-video-*)
   migration-skills.md       # rules and workflow for migration skills
+  production-skills.md      # rules for production skills, and what public skills must never contain
 ```
 
 Skills are the single source of truth: every agent reads the same `skills/<name>/SKILL.md`, and

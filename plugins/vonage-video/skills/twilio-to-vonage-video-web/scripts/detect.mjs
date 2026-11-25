@@ -14,7 +14,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const MAX_CODE = 220;
 const MAPPING = fileURLToPath(new URL('../references/mapping.md', import.meta.url));
 
@@ -99,9 +99,14 @@ const RULES = [
   ['stats', String.raw`\.getStats\s*\(|\b(?:local|remote)(?:Audio|Video)TrackStats\b`],
   ['error-codes', String.raw`\bTwilioError\b|\.code\s*===?\s*[25]\d{4}\b`],
   ['sdk-internals', String.raw`\b\w+\._signaling\b`],
+  ['preflight', String.raw`\brunPreflight\b|\bPreflightTest\b`],
+  ['ice-config', String.raw`\b(?:iceServers|iceTransportPolicy|rtcConfiguration)\s*:`],
+  ['rtc-peer-connection', String.raw`\bRTCPeerConnection\s*:`],
 ].map(([ids, src]) => [[].concat(ids), new RegExp(src)]);
 
 const IMPORT_RE = RULES.find(([ids]) => ids[0] === 'import')[1];
+// Vonage client SDK in the same file: a file that still has Twilio and already has Vonage is reported in `mixed`.
+const VONAGE_RE = /require\(\s*["'`](?:@vonage\/client-sdk-video|@opentok\/client)["'`]\s*\)|from\s+["'`](?:@vonage\/client-sdk-video|@opentok\/client)["'`]|\bOT\.(?:initSession|initPublisher)\b/;
 const SCANNED = /\.(?:[cm]?js|jsx|ts|tsx|vue|svelte|astro|html?|ejs|hbs|json)$/;
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage']);
 const SKIP_FILES = new Set(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml']);
@@ -173,14 +178,17 @@ export function scan(root) {
   const files = listFiles(root).map(p => p.split(sep).join('/')).sort();
   const hits = [];
   const importing = [];
+  const mixed = [];
   const fingerprint = createHash('sha256');
   for (const file of files) {
     const buf = readFileSync(join(root, file));
     if (buf.subarray(0, 8000).includes(0)) continue; // binary
     let imports = false;
+    let vonage = false;
     const before = hits.length;
     buf.toString('utf8').split(/\r?\n/).forEach((text, i) => {
       if (COMMENT.test(text)) return;
+      if (VONAGE_RE.test(text)) vonage = true;
       const matched = text.replace(TEST_TITLE, '$1$2$2');
       const ids = [...new Set(RULES.filter(([, re]) => re.test(matched)).flatMap(([ruleIds]) => ruleIds))];
       if (!ids.length) return;
@@ -189,16 +197,17 @@ export function scan(root) {
       hits.push({ file, line: i + 1, ids, code: code.length > MAX_CODE ? `${code.slice(0, MAX_CODE)}…` : code });
     });
     if (imports) importing.push(file);
+    if (imports && vonage) mixed.push(file);
     if (hits.length > before) fingerprint.update(`${file}\0${createHash('sha256').update(buf).digest('hex')}\n`);
   }
-  return { files, importing, hits, fingerprint: `sha256:${fingerprint.digest('hex').slice(0, 16)}` };
+  return { files, importing, mixed, hits, fingerprint: `sha256:${fingerprint.digest('hex').slice(0, 16)}` };
 }
 
 function main() {
   const root = resolve(process.argv[2] || '.');
   if (!statSync(root).isDirectory()) throw new Error(`target is not a directory: ${root}`);
   const mapping = readMapping();
-  const { files, importing, hits, fingerprint } = scan(root);
+  const { files, importing, mixed, hits, fingerprint } = scan(root);
   const ids = {};
   for (const h of hits) for (const id of h.ids) (ids[id] ||= { ...mapping[id], hits: 0 }).hits++;
   const byStatus = {};
@@ -212,6 +221,7 @@ function main() {
     byStatus,
     ids,
     importing,
+    mixed,
     hits: '__HITS__',
   };
   // One hit per line keeps the output short enough to read.

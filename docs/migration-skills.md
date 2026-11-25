@@ -33,7 +33,7 @@ every agent:
 
 ### Plan template sections
 
-Summary and scope, Dependencies (removals and exact versions to add), Files to change (file:line, change,
+Summary and scope, Dependencies (removals and exact versions to add), Vonage settings (session migration, SDK minimum, Application ID per environment, companion libraries), Files to change (file:line, change,
 mapping ID, recipe, risk), Order of changes, Token server, Open decisions (options and a default for
 each), Risks, Verification plan, Out of scope, Approval.
 

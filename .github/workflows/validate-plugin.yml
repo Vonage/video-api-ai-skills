@@ -6,6 +6,8 @@ on:
       - ".claude-plugin/**"
       - "plugins/**"
       - "skills.sh.json"
+      - "docs/**"
+      - "README.md"
       - ".github/workflows/validate-plugin.yml"
   push:
     branches: [main]
@@ -13,6 +15,8 @@ on:
       - ".claude-plugin/**"
       - "plugins/**"
       - "skills.sh.json"
+      - "docs/**"
+      - "README.md"
       - ".github/workflows/validate-plugin.yml"
   workflow_dispatch:
 
