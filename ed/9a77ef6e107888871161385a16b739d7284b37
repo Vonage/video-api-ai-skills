@@ -1,0 +1,19 @@
+.vonage/catalog-info.yaml
+  s_2a18de32fd94bf::t_4902a5258152e6 5-6,9,14-15,23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.23",
+  "base_commit_sha": "ed9a77ef6e107888871161385a16b739d7284b37",
+  "prompts": {},
+  "sessions": {
+    "s_2a18de32fd94bf": {
+      "agent_id": {
+        "tool": "mock_ai",
+        "id": "ai-thread-1795629720468988000",
+        "model": "unknown"
+      },
+      "human_author": "Ivan <210490533+VZaphod@users.noreply.github.com>"
+    }
+  }
+}
