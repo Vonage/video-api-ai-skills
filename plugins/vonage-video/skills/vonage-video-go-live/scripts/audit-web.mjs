@@ -60,8 +60,23 @@ const RULES = [
   ['csp', String.raw`Content-Security-Policy|contentSecurityPolicy`],
   ['key-material', String.raw`-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:privateKey|private_key)\s*[:=]\s*${Q}`],
 ].map(([id, src]) => [id, new RegExp(src)]);
-const REDACTED = new Set(['key-material']);
 const RECONNECT_RE = RULES.find(([id]) => id === 'reconnect-events')[1];
+
+const KEY_MATERIAL = RULES.find(([id]) => id === 'key-material')[1];
+const SENSITIVE_IDS = new Set(['opentok-credentials']);
+const SENSITIVE_TEXT = /secret|private_?key|password/i;
+const QUOTED = /(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
+const NAMED_VALUE = /\b([\w.-]*(?:SECRET|[Ss]ecret|KEY|[Kk]ey|TOKEN|[Tt]oken|PASSWORD|[Pp]assword)[\w.-]*["'`]?)(\s*[:=]\s*)(?!["'`]|process\.env|import\.meta\.env|\$\{)([^\s,;)}\]]+)/g;
+
+function redact(text, ids) {
+  if (KEY_MATERIAL.test(text)) return '[redacted]';
+  if (!ids.some(id => SENSITIVE_IDS.has(id)) && !SENSITIVE_TEXT.test(text)) return text;
+  return text
+    // Keep object keys and strings that look like variable names (OPENTOK_API_KEY); redact every other string.
+    .replace(QUOTED, (m, q, body, offset, line) =>
+      (/^\s*:/.test(line.slice(offset + m.length)) || /^[A-Z][A-Z0-9_]*$/.test(body) ? m : `${q}[redacted]${q}`))
+    .replace(NAMED_VALUE, '$1$2[redacted]');
+}
 
 const TWILIO_RE = /require\(\s*["'`]twilio-video["'`]\s*\)|from\s+["'`]twilio-video["'`]|\bTwilio\.Video\b|twilio-video(?:\.min)?\.js/;
 const VONAGE_RE = /require\(\s*["'`](?:@vonage\/client-sdk-video|@opentok\/client)["'`]\s*\)|from\s+["'`](?:@vonage\/client-sdk-video|@opentok\/client)["'`]|\bOT\.(?:initSession|initPublisher)\b|opentok(?:\.min)?\.js/;
@@ -151,7 +166,7 @@ function lockedVersion(dir, name) {
 //   constructor's arguments decide, not the package;
 // - `@vonage/server-sdk` and generic names (API_KEY, applicationId) are used by other APIs and services too.
 const VONAGE_ARGS = /APPLICATION_ID|applicationId|application_id|PRIVATE_KEY|privateKey|private_key/;
-function detectPlatform(packages, checks, credentialVars) {
+function detectPlatform(packages, checks, credentialVars, source) {
   const evidence = { vonage: [], opentok: [] };
   const hints = { vonage: [], opentok: [] };
   for (const p of packages) {
@@ -164,17 +179,18 @@ function detectPlatform(packages, checks, credentialVars) {
     else if (/APPLICATION_ID/.test(name)) hints.vonage.push(`variable ${name}`);
   }
   for (const h of checks['vonage-credentials'] || []) {
-    (/\bnew\s+Video\s*\(/.test(h.code) ? evidence : hints).vonage.push(`${h.file}:${h.line}`);
+    (/\bnew\s+Video\s*\(/.test(source(h)) ? evidence : hints).vonage.push(`${h.file}:${h.line}`);
   }
   for (const h of checks['opentok-credentials'] || []) {
     const where = `${h.file}:${h.line}`;
-    if (/\bnew\s+OpenTok\s*\(/.test(h.code)) (VONAGE_ARGS.test(h.code) ? evidence.vonage : evidence.opentok).push(where);
-    else if (/\b(?:OPENTOK|TOKBOX)_/.test(h.code)) evidence.opentok.push(where);
+    const code = source(h);
+    if (/\bnew\s+OpenTok\s*\(/.test(code)) (VONAGE_ARGS.test(code) ? evidence.vonage : evidence.opentok).push(where);
+    else if (/\b(?:OPENTOK|TOKBOX)_/.test(code)) evidence.opentok.push(where);
     else hints.opentok.push(where);
   }
   for (const h of checks['token-generation'] || []) {
-    if (/\bgenerateClientToken\s*\(/.test(h.code)) evidence.vonage.push(`${h.file}:${h.line}`);
-    else if (/\bgenerateToken\s*\(/.test(h.code)) hints.opentok.push(`${h.file}:${h.line}`);
+    if (/\bgenerateClientToken\s*\(/.test(source(h))) evidence.vonage.push(`${h.file}:${h.line}`);
+    else if (/\bgenerateToken\s*\(/.test(source(h))) hints.opentok.push(`${h.file}:${h.line}`);
   }
   const strong = { vonage: evidence.vonage.length > 0, opentok: evidence.opentok.length > 0 };
   const weak = { vonage: hints.vonage.length > 0, opentok: hints.opentok.length > 0 };
@@ -195,6 +211,7 @@ export function audit(root) {
   const reconnectTimerCandidates = [];
   const credentialVars = new Set();
   const mixedFiles = [];
+  const unredacted = new WeakMap();
 
   for (const file of files) {
     const buf = readFileSync(join(root, file));
@@ -222,7 +239,9 @@ export function audit(root) {
     const timers = [];
     lines.forEach((line, i) => {
       if (COMMENT.test(line)) return;
-      const code = line.trim().length > MAX_CODE ? `${line.trim().slice(0, MAX_CODE)}…` : line.trim();
+      const ids = RULES.filter(([, re]) => re.test(line)).map(([id]) => id);
+      const redacted = redact(line.trim(), ids);
+      const code = redacted.length > MAX_CODE ? `${redacted.slice(0, MAX_CODE)}…` : redacted;
       if (TWILIO_RE.test(line)) twilio = true;
       if (VONAGE_RE.test(line)) vonage = true;
       const url = line.match(CDN_RE)?.[0];
@@ -230,8 +249,10 @@ export function audit(root) {
         const version = url.match(/@(\d+\.\d+\.\d+)/)?.[1] ?? url.match(/\/v(\d+\.\d+\.\d+)\//)?.[1] ?? null;
         cdn.push({ file, line: i + 1, url, version, pinned: version !== null });
       }
-      for (const [id, re] of RULES) {
-        if (re.test(line)) checks[id].push({ file, line: i + 1, code: REDACTED.has(id) ? '[redacted]' : code });
+      for (const id of ids) {
+        const hit = { file, line: i + 1, code };
+        unredacted.set(hit, line.trim());
+        checks[id].push(hit);
       }
       if (RECONNECT_RE.test(line)) { reconnects = true; lastReconnectLine = i; }
       if (TIMER_RE.test(line) || (REJOIN_RE.test(line) && i - lastReconnectLine <= REJOIN_WINDOW && i > lastReconnectLine)) {
@@ -249,7 +270,7 @@ export function audit(root) {
   ]);
   return {
     files,
-    platform: detectPlatform(packages, checks, [...credentialVars]),
+    platform: detectPlatform(packages, checks, [...credentialVars], h => unredacted.get(h)),
     packages,
     cdn,
     clientSdkSources: [...clientSources],
