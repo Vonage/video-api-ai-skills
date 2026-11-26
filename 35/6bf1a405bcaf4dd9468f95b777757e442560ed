@@ -1,0 +1,19 @@
+plugins/vonage-video/skills/vonage-video-go-live/scripts/audit-web.mjs
+  s_c35fbf3f08be1c::t_8b567ee78f7d5f 65-80,169,182,186-188,192-193,214,242-244,252-255,273
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "356bf1a405bcaf4dd9468f95b777757e442560ed",
+  "prompts": {},
+  "sessions": {
+    "s_c35fbf3f08be1c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38baf5ac-9de1-48d3-9b23-32f2fe126065",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
