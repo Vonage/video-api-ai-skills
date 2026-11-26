@@ -1,7 +1,7 @@
 # Recipe: data-messages
 
 Mapping IDs: `data-track`
-Depends on: `recipe-connect-disconnect.md` (a connected `session` and the `/token` endpoint that returns `{ applicationId, sessionId, token, identity }`)
+Depends on: `recipe-connect-disconnect.md` (a connected `session`, joined with the `{ applicationId, sessionId, token, identity }` response from `recipe-token-server.md`)
 Worked example: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `examples/datatracks/src/helpers.js`, `examples/datatracks/src/index.js`, `examples/util/getroomcredentials.js`. Match the app's own code by the IDs in Detection, not by these file names.
 
 This recipe ports sending and receiving app data over a Twilio DataTrack (chat, reactions, control messages) to Vonage signaling: `session.signal()` and the `signal:<type>` event.
@@ -447,7 +447,7 @@ General mapping for other apps:
 - **Signal types with spaces or dots.** Only letters, digits, `-`, `_`, and `~` are documented. A Twilio track name like `chat room` must be renamed for the type.
 - **Trusting the content.** Any client in the session can send any type and data. Treat received data as untrusted text: render with `innerText` / `textContent`, never `innerHTML`, and `JSON.parse` inside `try`.
 - **Using the identity as a class name or DOM id.** Twilio examples often label by a fixed `P1` / `P2` and reuse it as a CSS class. `from.data` is free text: `classList.add('Jolly Anna Berlin')` throws `InvalidCharacterError`. Keep fixed classes, and use `connectionId` (prefixed, see `SKILL.md`) for ids.
-- **Using `from.data` for permissions.** It is the identity your token server put in the token, so it is safe to display. It is only as trustworthy as that endpoint (see the client-chosen identity risk in `recipe-connect-disconnect.md`).
+- **Using `from.data` for permissions.** It is the identity your token server put in the token, so it is safe to display. It is only as trustworthy as that endpoint (see the client-chosen identity risk in `recipe-token-server.md`).
 
 ## Check it works
 

@@ -66,7 +66,7 @@ Background for reading the tables below. Not matched against scanner hits.
 | `attach` | `track.attach(el)` / `track.detach()` | Remote: `session.subscribe(stream, target, props)`. Local: the Publisher's element (`OT.initPublisher(target)` or its `videoElementCreated`). `detach()` only removes the element, so move or remove the element instead; call `session.unsubscribe(subscriber)` only where the app stops receiving the stream. See the rendering pattern below. | `recipe` | `subscribe` |
 | `identity` | `participant.identity` | `connection.data`, set by the server in the token `data` option. `stream.name` (publisher `name` option) is set by the client, so use it only as a display label, never for permissions. | `direct` | |
 | `room-name` | `room.name` / `room.sid` | The app's room name / `session.sessionId` | `direct` | |
-| `token` | Server: `"twilio"` package, `AccessToken` + `VideoGrant` + `toJwt()`, `TWILIO_*` env vars. Client: the request to the token route. | `generateClientToken()` from `@vonage/video`, starting from `assets/token-endpoint.js`; `VONAGE_APPLICATION_ID`, `VONAGE_PRIVATE_KEY`. The client reads `{ applicationId, sessionId, token }`. | `recipe` | `connect-disconnect` |
+| `token` | Server: `"twilio"` package, `AccessToken` + `VideoGrant` + `toJwt()`, `TWILIO_*` env vars. Client: the request to the token route. | `generateClientToken()` from `@vonage/video`, starting from `assets/token-endpoint.js`; `VONAGE_APPLICATION_ID`, `VONAGE_PRIVATE_KEY`. The client sends the room name and reads `{ applicationId, sessionId, token }`. | `recipe` | `token-server` |
 
 ## Events
 
