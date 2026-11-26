@@ -74,7 +74,7 @@ Ported with `recipe-token-server.md`.
 - Expiry: <`expireTime` = now + <seconds>, at most 24 h>
 - Session options: <`createSession({})` (routed) | mediaMode / archiveMode / location, with the decision that set them>
 - Room name → sessionId storage: <in-memory for dev | DB/cache for prod with an atomic create-if-missing, or see D<n>>
-- New env vars: `VONAGE_APPLICATION_ID`, `VONAGE_PRIVATE_KEY` (path, or PEM contents in a secret store). Values are never written here. One Vonage application per environment.
+- New env vars: `VONAGE_APPLICATION_ID`, `VONAGE_PRIVATE_KEY` (path, or PEM contents in a secret store). Values are never written here. One Vonage Video Application per environment.
 - Config files to update: <env template, `.gitignore` (key file), `engines` / `.nvmrc` / Dockerfile Node.js version, CI, deploy config, README setup steps; file paths>
 - `twilio` package: <removed | kept for <non-Video use>>
 

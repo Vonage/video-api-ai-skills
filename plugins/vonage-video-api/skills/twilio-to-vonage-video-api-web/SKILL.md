@@ -37,7 +37,7 @@ Ask first if the target repo or the part of it in scope (for example one app in 
 - Twilio REST calls inside the in-scope app (Rooms, Recordings, Compositions, status callbacks) are the `rest-api` decision, not out of scope.
 - Target Vonage Video with Application ID + private key auth, not legacy OpenTok API key/secret projects.
 
-Prerequisites: Node.js 18+ for the scanner; for the token endpoint, the Node.js version required by `@vonage/video` (`npm view @vonage/video engines`, 22+ as of 1.32.1); a Vonage Application with the Video capability. The agent needs only the Application ID and the private key path, never the key contents.
+Prerequisites: Node.js 18+ for the scanner; for the token endpoint, the Node.js version required by `@vonage/video` (`npm view @vonage/video engines`, 22+ as of 1.32.1); a Vonage Video Application with the Video capability. The agent needs only the Application ID and the private key path, never the key contents.
 
 Last verified with `twilio-video@2.36.1`, `@vonage/client-sdk-video@2.35.3`, `@vonage/video@1.32.1`. Update this line and `references/mapping.md` together when re-verifying.
 

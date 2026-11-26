@@ -85,7 +85,7 @@ TWILIO_API_SECRET=xxxxxxxxxx
 | Account SID (`AC…`) | none | The Application ID identifies the account's Video application. |
 | API Key SID (`SK…`) | Application ID (a UUID), `VONAGE_APPLICATION_ID` | Not secret, and the client needs it too: `OT.initSession(applicationId, sessionId)`. The endpoint returns it. |
 | API Key Secret | Private key (PEM) from the application, `VONAGE_PRIVATE_KEY` | Secret. Signs tokens and REST calls. Server only. The dashboard offers it for download once; a lost key means generating a new one. |
-| One API key per environment, all in one account | One Vonage application per environment | Sessions belong to the application that created them, and a token signed by another application's key cannot join them. Production must use its own application; see the `vonage-video-api-go-live` skill. |
+| One API key per environment, all in one account | One Vonage Video Application per environment | Sessions belong to the application that created them, and a token signed by another application's key cannot join them. Production must use its own application; see the `vonage-video-api-go-live` skill. |
 
 Creating the application and its key is the user's step (the `vonage-video-api-account-setup` skill covers it). The agent needs only the Application ID and the path where the user put the key, never the key contents.
 
@@ -262,7 +262,7 @@ Everywhere else the server's config lives:
 | CI (`.travis.yml`, `appveyor.yml`, `.github/workflows/*`) | Node.js version at or above `@vonage/video`'s `engines` (the example builds on 6 and 7, which cannot run it). Secret names: `TWILIO_*` → `VONAGE_*`. |
 | `Dockerfile`, `.nvmrc`, `engines`, `volta` | The same Node.js version. Do not `COPY` the key file into the image; mount it or pass it as a secret. |
 | Deploy config and secret stores (Heroku, Render, Vercel, Fly, Kubernetes, Helm, Terraform) | Add `VONAGE_APPLICATION_ID` and `VONAGE_PRIVATE_KEY` per environment, each with that environment's application. Where only single-line values are allowed, store the PEM with `\n` escapes (the startup check converts them) or mount it as a file and pass the path. Remove `TWILIO_*` only after cutover, by the user. |
-| README setup steps | Replace the Account SID / API Key SID / API Key Secret instructions with: create a Vonage application with Video enabled, download its private key into the project as `private.key` (git-ignored), copy `.env.template` to `.env`, set the Application ID. Branding and docs beyond setup are left for the report. |
+| README setup steps | Replace the Account SID / API Key SID / API Key Secret instructions with: create a Vonage Video Application with Video enabled, download its private key into the project as `private.key` (git-ignored), copy `.env.template` to `.env`, set the Application ID. Branding and docs beyond setup are left for the report. |
 | Content Security Policy set by the server | Client-side change, listed in the report's onboarding checklist. |
 
 ## Variants
