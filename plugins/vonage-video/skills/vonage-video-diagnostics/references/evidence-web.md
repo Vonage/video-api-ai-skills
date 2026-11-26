@@ -9,7 +9,7 @@ Vonage can look up a call only by its identifiers. For each failing call record:
 
 | Item | Where it comes from | Secret? |
 |---|---|---|
-| Application ID | Server config | No |
+| Application ID (Vonage Video) or API key (OpenTok) | Server config | No |
 | Session ID | `session.sessionId` | No |
 | Own connection ID | `session.connection.connectionId` after connect | No |
 | Stream IDs | `publisher.stream.streamId`, `subscriber.stream.streamId` | No |
@@ -18,7 +18,8 @@ Vonage can look up a call only by its identifiers. For each failing call record:
 | Token | Server | **Yes. Never collect or send it** |
 | Private key | Server | **Yes. Never collect or send it** |
 
-`assets/diagnostics-web.js` records these automatically (`bundle().ids`).
+`assets/diagnostics-web.js` records these automatically (`bundle().ids`): the project identifier goes in
+`applicationId` when it is a UUID and in `apiKey` otherwise (OpenTok).
 
 ## SDK events and errors
 

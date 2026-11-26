@@ -1,6 +1,6 @@
 ---
 name: vonage-video-go-live
-description: Read-only production readiness audit for a Vonage Video app before go-live or cutover, including right after a migration from Twilio Video. Checks SDK and companion library versions against known issues, session migration and reconnection handling, configuration parity between staging and production Application IDs, network and token setup, the test matrix, and the rollout plan, then writes a GO / GO WITH RISKS / NO-GO report. Use when the user is about to launch, switch traffic, or asks "are we ready for production?".
+description: Read-only production readiness audit for a Vonage Video or OpenTok app before go-live or cutover, including right after a migration from Twilio Video or from OpenTok credentials. Checks SDK and companion library versions against known issues, session migration and reconnection handling, configuration parity between staging and production Application IDs, network and token setup, the test matrix, and the rollout plan, then writes a GO / GO WITH RISKS / NO-GO report. Use when the user is about to launch, switch traffic, or asks "are we ready for production?".
 compatibility: The bundled scanner needs Node.js 18+ and covers web apps. For other platforms, run the checklist by reading the code.
 metadata:
   author: vonage
@@ -35,7 +35,8 @@ When the report is done, offer to fix the code findings as a separate step. Fixe
 
 ## Files
 
-- `scripts/audit-web.mjs`: read-only scanner for web apps. Prints JSON: SDK and companion package
+- `scripts/audit-web.mjs`: read-only scanner for web apps. Prints JSON: the Video platform the
+  credentials are on (Vonage Video, OpenTok, or mixed) with its evidence, SDK and companion package
   versions (declared and locked), CDN script tags, session options, reconnection handlers and timer
   candidates, proxy and TURN settings, network test usage, credential variable names, and files that still
   mix Twilio and Vonage.
@@ -51,6 +52,9 @@ When the report is done, offer to fix the code findings as a separate step. Fixe
 1. **Scope.** Ask, or find in the repo: which app and platforms go live, which environments exist (and the
    names of the variables that hold each environment's Application ID), the expected call shapes (1:1,
    small group, large), and the launch date. Do not block on missing answers: record them as open items.
+   Note which Video platform the project is on (scanner `platform`; see the `vonage-video` base skill).
+   An OpenTok project is audited as it is: its API key takes the place of the Application ID in every
+   check, and staying on OpenTok is not a finding.
 2. **Scan.** For web apps run the scanner (`<skill-dir>` is this skill's directory):
 
    ```bash
@@ -117,6 +121,8 @@ Read the checklist for all of them. These are the ones teams skip and regret.
 - `vonage-video-diagnostics`: triage and support bundles when something fails after launch.
 - `vonage-video-enterprise-network`: IP proxy, TURN and firewall setup.
 - `twilio-to-vonage-video-web`: the migration that usually comes before this audit.
+- `opentok-to-vonage-video-web`: moving an OpenTok project to Vonage Video credentials; audit before each cutover step.
+- `opentok-credentials`: checking an OpenTok project's API key, secret, sessions and tokens.
 
 ## References
 

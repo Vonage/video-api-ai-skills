@@ -7,6 +7,7 @@ the result is `n/a`.
 # Vonage Video go-live readiness
 
 App: <name / path>          Platforms: <web, iOS, ...>          Launch: <date or "not set">
+Video platform: <Vonage Video (Application ID) | OpenTok (API key) | mixed: see A6>
 Audited: <date>             Git HEAD: <sha or "not a git repo">   Scanner: <audit-web.mjs version or "manual">
 
 ## Verdict: <GO | GO WITH RISKS | NO-GO>
@@ -39,7 +40,7 @@ Audited: <date>             Git HEAD: <sha or "not a git repo">   Scanner: <audi
 | @vonage/client-sdk-video | ^2.35.0 | 2.35.1 | 2.36.x (minimum 2.35.3) |
 
 ## Environments
-| Environment | Application ID variable | Tested on it? | Parity confirmed? |
+| Environment | Application ID (or OpenTok API key) variable | Tested on it? | Parity confirmed? |
 |---|---|---|---|
 | staging | VONAGE_APPLICATION_ID (staging config) | yes | — |
 | production | VONAGE_APPLICATION_ID (prod config) | no | pending support request |

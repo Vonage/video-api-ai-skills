@@ -1,25 +1,31 @@
 #!/usr/bin/env bash
 #
-# OpenTok Video credentials validator
+# OpenTok Video credentials validator (opentok-credentials skill)
 # ---------------------------------------------
-# Validates, in order:
-#   1. API key + secret
-#   2. Session ID 
-#   3. OpenTok token
+# Checks, in order, that these belong to the same OpenTok project:
+#   1. API key + secret (creates a test session through the REST API)
+#   2. Session ID
+#   3. OpenTok token (decoded locally: JWT or the older T1== format)
 #
-# Requirements: bash, curl, openssl
+# For OpenTok projects only (numeric API key + API secret). Vonage Video applications use an
+# Application ID and a private key; this script does not check those.
+#
+# Run it in your own terminal. Never paste the secret or the token into a chat.
+#
+# Requirements: bash, curl, openssl, base64
 #
 # Usage:
 #   export API_KEY="your_api_key"
 #   export API_SECRET="your_api_secret"
-#   export BASE_URL="https://api.opentok.com"   # Optional. If empty, default is "https://api.opentok.com".
+#   export BASE_URL="https://api.opentok.com"   # Optional. Default: https://api.opentok.com
 #   export SESSION_ID="your_session_id"       # Optional. If empty, step 1 creates a session and reuses it.
 #   export OPENTOK_TOKEN="your_opentok_token" # Optional. If empty, step 3 is skipped.
+#   export LOCATION="203.0.113.10"            # Optional location hint (an IPv4 address) for the test session.
 #
-#   ./validate_credentials.sh              # default with friendly messages only
-#   ./validate_credentials.sh -v           # also print HTTP status + response body
-#   ./validate_credentials.sh --debug      # pass -v to curl for transport-level debug
-#   ./validate_credentials.sh -h           # show help
+#   ./opentok-credentials-validator.sh           # friendly messages only
+#   ./opentok-credentials-validator.sh -v        # also print HTTP status + response body
+#   ./opentok-credentials-validator.sh --debug   # pass -v to curl (prints the short-lived REST JWT: do not share)
+#   ./opentok-credentials-validator.sh -h        # show help
 #
 set -u
 
@@ -29,9 +35,8 @@ API_KEY="${API_KEY:-}"
 API_SECRET="${API_SECRET:-}"
 SESSION_ID="${SESSION_ID:-}"
 OPENTOK_TOKEN="${OPENTOK_TOKEN:-}"
-LOCATION="${LOCATION:-10.1.200.30}"
+LOCATION="${LOCATION:-}"
 JWT_TTL_SECONDS=300   # 5 minutes
-RENDER_URL="${RENDER_URL:-https://webapp.customer.com/}"
 
 # ---------- flags ----------
 VERBOSE=0   # -v, --verbose : print HTTP status + body alongside the friendly message
@@ -45,6 +50,7 @@ Options:
   -v, --verbose   Print HTTP status and response body for each step.
   -d, --debug     Pass -v to curl for full transport-level debugging
                   (TLS handshake, request/response headers, etc.).
+                  The request headers include a short-lived REST JWT: do not share the output.
   -h, --help      Show this help.
 
 Config is read from environment variables — see the script header.
@@ -70,7 +76,8 @@ color() { # $1=code $2=text
 }
 info()  { printf '%s %s\n' "$(color '1;34' '›')"  "$*"; }
 ok()    { printf '%s %s\n' "$(color '1;32' '✓')"  "$*"; }
-fail()  { printf '%s %s\n' "$(color '1;31' '✗')"  "$*"; }
+FAILURES=0
+fail()  { FAILURES=$((FAILURES + 1)); printf '%s %s\n' "$(color '1;31' '✗')"  "$*"; }
 warn()  { printf '%s %s\n' "$(color '1;33' '!')"  "$*"; }
 
 require() {
@@ -124,12 +131,14 @@ generate_jwt() {
 validate_api_key_secret() {
   info "Step 1 — validating API key & secret via POST ${BASE_URL}/session/create"
   local resp status body msg
+  local form=()
+  [ -n "$LOCATION" ] && form=(-d "location=${LOCATION}")
   resp=$(curl "${CURL_FLAGS[@]}" \
       -X POST \
       -H "Content-Type:application/x-www-form-urlencoded" \
       -H "Accept:application/json" \
       -H "X-OPENTOK-AUTH:${JWT}" \
-      -d "location=${LOCATION}" \
+      ${form[@]+"${form[@]}"} \
       "${BASE_URL}/session/create")
   status=$(printf '%s' "$resp" | awk 'NR==1 {print $2; exit}')
   body=$(printf '%s' "$resp"   | awk 'BEGIN{h=1} /^\r?$/ && h {h=0; next} !h {print}')
@@ -143,7 +152,7 @@ validate_api_key_secret() {
       "Invalid token format")
         fail "Invalid JWT format. Make sure iss, ist, iat and exp are present in the payload." ;;
       "Unauthorized token")
-        fail "API key does not match the environment. Check BASE_URL (dev -> api.dev.opentok.com, prod -> api.opentok.com) and that API_KEY belongs to that environment." ;;
+        fail "API key is not known to ${BASE_URL}. Check that API_KEY is an OpenTok project API key and that BASE_URL is the OpenTok API (default https://api.opentok.com)." ;;
       "Invalid signature")
         fail "JWT signature does not match API_SECRET. Confirm the secret and that the token is signed with HS256." ;;
       "token has expired")
@@ -202,45 +211,65 @@ validate_opentok_token() {
 
   info "Step 3 — decoding OpenTok token locally"
 
-  # An OpenTok token is a JWT: header.payload.signature (Base64URL-encoded parts).
-  # Decode the payload (second part) to read the claims.
-  local claims issuer issuer_name session_id role scope expire_time issued_at now
+  local claims issuer issuer_name session_id role scope expire_time issued_at now format
   case "$OPENTOK_TOKEN" in
-    *.*.*) ;;
+    T1==*)
+      # Older OpenTok token format: "T1==" + base64("partner_id=<key>&sig=<hex>:session_id=...&role=...&expire_time=...").
+      format="T1"
+      claims=$(printf '%s' "${OPENTOK_TOKEN#T1==}" | base64 -d 2>/dev/null | tr -d '\0')
+      case "$claims" in
+        partner_id=*:*) ;;
+        *)
+          fail "Could not decode the T1 token. Make sure it has not been truncated or URL-encoded."
+          return ;;
+      esac
+      [ "$VERBOSE" = "1" ] && printf '  Decoded token data:\n    %s\n' "$(printf '%s' "$claims" | sed 's/&sig=[^:]*//')"
+      issuer_name="partner_id"
+      issuer=$(printf '%s' "${claims%%:*}" | tr '&' '\n' | sed -n 's/^partner_id=//p' | head -n1)
+      local params="${claims#*:}"
+      session_id=$(printf  '%s' "$params" | tr '&' '\n' | sed -n 's/^session_id=//p'  | head -n1)
+      role=$(printf        '%s' "$params" | tr '&' '\n' | sed -n 's/^role=//p'        | head -n1)
+      expire_time=$(printf '%s' "$params" | tr '&' '\n' | sed -n 's/^expire_time=\([0-9]*\).*/\1/p' | head -n1)
+      issued_at=$(printf   '%s' "$params" | tr '&' '\n' | sed -n 's/^create_time=\([0-9]*\).*/\1/p' | head -n1)
+      scope="" ;;
+    *.*.*)
+      # A JWT: header.payload.signature (Base64URL-encoded parts). Decode the payload to read the claims.
+      format="JWT"
+      claims=$(b64url_decode "$(printf '%s' "$OPENTOK_TOKEN" | cut -d. -f2)")
+      case "$claims" in
+        "{"*) ;;
+        *)
+          fail "Could not decode the token payload. Make sure the token has not been truncated or URL-encoded."
+          return ;;
+      esac
+      if [ "$VERBOSE" = "1" ]; then
+        printf '  Decoded payload:\n'
+        printf '    %s\n' "$claims"
+      fi
+      issuer_name="iss"
+      issuer=$(printf '%s' "$claims" | json_field iss)
+      if [ -z "$issuer" ] && [ -n "$(printf '%s' "$claims" | json_field application_id)" ]; then
+        issuer_name="application_id"
+        issuer=$(printf '%s' "$claims" | json_field application_id)
+      fi
+      session_id=$(printf  '%s' "$claims" | json_field session_id)
+      role=$(printf        '%s' "$claims" | json_field role)
+      scope=$(printf       '%s' "$claims" | json_field scope)
+      expire_time=$(printf '%s' "$claims" | json_number exp)
+      issued_at=$(printf '%s' "$claims" | json_number iat) ;;
     *)
-      fail "The OpenTok token is not a JWT (expected three dot-separated parts). It may be truncated, URL-encoded, or a legacy 'T1==' token. Regenerate it server-side."
+      fail "The token is neither a JWT (three dot-separated parts) nor a T1 token. It may be truncated or URL-encoded. Regenerate it server-side."
       return ;;
   esac
+  info "Token format: $format"
 
-  claims=$(b64url_decode "$(printf '%s' "$OPENTOK_TOKEN" | cut -d. -f2)")
-  case "$claims" in
-    "{"*) ;;
-    *)
-      fail "Could not decode the OpenTok token payload. Make sure the token has not been truncated or URL-encoded."
-      return ;;
-  esac
-  if [ "$VERBOSE" = "1" ]; then
-    printf '  Decoded payload:\n'
-    printf '    %s\n' "$claims"
-  fi
-
-  issuer_name="iss"
-  issuer=$(printf '%s' "$claims" | json_field iss)
-  if [ -z "$issuer" ]; then
-    issuer_name="application_id"
-    issuer=$(printf '%s' "$claims" | json_field application_id)
-  fi
-  session_id=$(printf  '%s' "$claims" | json_field session_id)
-  role=$(printf        '%s' "$claims" | json_field role)
-  scope=$(printf       '%s' "$claims" | json_field scope)
-  expire_time=$(printf '%s' "$claims" | json_number exp)
-  issued_at=$(printf '%s' "$claims" | json_number iat)
-
-  # iss / application_id must match the API key we are using.
-  if [ -n "$issuer" ] && [ "$issuer" = "$API_KEY" ]; then
+  # The token's issuer must be the API key we are using.
+  if [ "$issuer_name" = "application_id" ]; then
+    fail "The token carries an application_id (${issuer:-missing}): it was made for a Vonage Video application, not an OpenTok project. Use a token from the OpenTok project's server SDK, or move the client to Vonage Video credentials."
+  elif [ -n "$issuer" ] && [ "$issuer" = "$API_KEY" ]; then
     ok "$issuer_name matches API_KEY ($API_KEY)"
   else
-    fail "iss/application_id (${issuer:-missing}) does not match API_KEY ($API_KEY). Token was generated for a different project or application."
+    fail "$issuer_name (${issuer:-missing}) does not match API_KEY ($API_KEY). The token was generated for a different project."
   fi
 
   # session_id in the token must match the session we are testing (if we know one).
@@ -262,11 +291,13 @@ validate_opentok_token() {
     fail "role is missing from the token payload."
   fi
 
-  # scope must allow connecting to a session.
-  if [ "$scope" = "session.connect" ]; then
-    ok "scope: session.connect"
-  else
-    fail "scope (${scope:-missing}) is not 'session.connect'."
+  # scope must allow connecting to a session (JWT tokens only; T1 tokens have no scope).
+  if [ "$format" = "JWT" ]; then
+    if [ "$scope" = "session.connect" ]; then
+      ok "scope: session.connect"
+    else
+      fail "scope (${scope:-missing}) is not 'session.connect'."
+    fi
   fi
 
   # exp must be in the future.
@@ -287,9 +318,23 @@ validate_opentok_token() {
 
 # ---------- main ----------
 require API_KEY API_SECRET
+case "$API_KEY" in
+  *[!0-9]*)
+    if printf '%s' "$API_KEY" | grep -Eq '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$'; then
+      fail "API_KEY looks like a Vonage Application ID (a UUID). This script checks OpenTok projects only. Vonage Video applications use an Application ID and a private key."
+      exit 1
+    fi
+    warn "API_KEY is not all digits. OpenTok project API keys are numeric; check that the right value is set." ;;
+esac
 JWT=$(generate_jwt)
 info "JWT issued (${JWT_TTL_SECONDS}s TTL)"
 
 validate_api_key_secret
 validate_session_id
 validate_opentok_token
+
+if [ "$FAILURES" -gt 0 ]; then
+  fail "${FAILURES} check(s) failed."
+  exit 1
+fi
+ok "All checks passed."

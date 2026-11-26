@@ -13,6 +13,9 @@ metadata:
 
 > Assumes the `vonage-video` base skill. Works with `vonage-video-diagnostics` (media path and evidence) and
 > `vonage-video-reconnection` (what a dropped signaling connection looks like).
+>
+> Works the same for Vonage Video and OpenTok projects. Wherever this skill or its references say
+> **Application ID**, an OpenTok project uses its API key; the allowed domains already cover both.
 
 ## The model
 

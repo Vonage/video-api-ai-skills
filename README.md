@@ -56,6 +56,7 @@ For Kiro, use `-a kiro-cli`. To update, run `npx skills update`.
 |---|---|---|---|
 | [`vonage-video`](plugins/vonage-video/skills/vonage-video/SKILL.md) | sdk | base | Session/publisher/subscriber model, tokens, terminal-vs-transient lifecycle, teardown, publish state |
 | [`vonage-video-account-setup`](plugins/vonage-video/skills/vonage-video-account-setup/SKILL.md) | sdk | task | Sign-up, trial limits, Video application and credentials, Vonage CLI, callbacks, checking the setup |
+| [`opentok-credentials`](plugins/vonage-video/skills/opentok-credentials/SKILL.md) | sdk | task | Existing OpenTok projects: API key and secret, server-side use, checking key, secret, session and token together |
 | [`vonage-video-screenshare`](plugins/vonage-video/skills/vonage-video-screenshare/SKILL.md) | sdk | task | Screen publisher swap, capture configuration, restoring the camera |
 | [`vonage-video-signaling`](plugins/vonage-video/skills/vonage-video-signaling/SKILL.md) | sdk | task | In-session messaging, the echo rule, delivery during reconnection |
 | [`vonage-video-quality`](plugins/vonage-video/skills/vonage-video-quality/SKILL.md) | sdk | task | Media statistics, cumulative-counter deltas, stopping pollers on disconnect |
@@ -65,6 +66,11 @@ For Kiro, use `-a kiro-cli`. To update, run `npx skills update`.
 | [`vonage-video-diagnostics`](plugins/vonage-video/skills/vonage-video-diagnostics/SKILL.md) | production | workflow | Triage by failing stage, media path (ICE) evidence, minimal repro, support bundle without sharing source code |
 | [`vonage-video-enterprise-network`](plugins/vonage-video/skills/vonage-video-enterprise-network/SKILL.md) | production | workflow | Firewall allow lists, IP proxy (nginx sample), configurable TURN, allowed IP list, verification, customer IT doc |
 | [`twilio-to-vonage-video-web`](plugins/vonage-video/skills/twilio-to-vonage-video-web/SKILL.md) | migration | workflow | Twilio Video web app → Vonage: detect, analyze, plan, approval, apply, report |
+| [`opentok-to-vonage-video-web`](plugins/vonage-video/skills/opentok-to-vonage-video-web/SKILL.md) | migration | workflow | OpenTok project → Vonage Video credentials (Node.js server, web client): detect, analyze, plan, approval, apply, report |
+
+Every skill works in projects on either Video platform: Vonage Video (Application ID + private key) or
+OpenTok (API key + API secret). The `vonage-video` base skill tells them apart and keeps an existing project
+on its own platform; new projects use Vonage Video.
 
 ## Layout
 
@@ -80,8 +86,6 @@ plugins/
       <skill-name>/
         SKILL.md
         references/ scripts/ assets/   # optional, per skill
-    scripts/
-      opentok-credentials-validator.sh # checks an OpenTok API key/secret, session ID and token
 docs/
   sdk-skills.md             # rules for SDK skills (vonage-video-*)
   migration-skills.md       # rules and workflow for migration skills

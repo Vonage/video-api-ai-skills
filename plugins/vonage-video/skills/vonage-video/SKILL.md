@@ -1,9 +1,9 @@
 ---
 name: vonage-video
-description: Covers the Vonage Video conceptual model — sessions, publishers, subscribers, tokens, the terminal-vs-transient connection lifecycle, and teardown — plus the failure modes AI tools most often produce. Use when building any real-time video application with Vonage Video on any platform (web, iOS, Android, React).
+description: Covers the Vonage Video conceptual model — sessions, publishers, subscribers, tokens, the terminal-vs-transient connection lifecycle, and teardown — plus telling a Vonage Video project (Application ID) from an OpenTok project (API key) and keeping each on its own credentials, and the failure modes AI tools most often produce. Use when building any real-time video application with Vonage Video or OpenTok on any platform (web, iOS, Android, React).
 metadata:
   author: vonage
-  version: "0.3.0"
+  version: "0.3.1"
   product: video
   docs: https://developer.vonage.com/en/video/overview
 ---
@@ -25,17 +25,52 @@ single value, and never as an unkeyed list. Almost every multi-party defect trac
 modelling remote participants as one thing rather than a keyed collection.
 
 Sessions are secured server-side. Your server creates the session and issues each client a
-**Token** carrying a role and an expiry. A client joins with an **Application ID + Session ID
-+ Token**. Vonage Video identifies your project by **Application ID** — the older OpenTok
-"API key" model is deprecated. Do not design around an API key, and do not name credentials
-after the legacy platform.
+**Token** carrying a role and an expiry. A client joins with a **project identifier + Session
+ID + Token**. The project identifier depends on the platform the project is on (next section):
+an **Application ID** on Vonage Video, an **API key** on OpenTok.
+
+## Which Platform the Project Is On
+
+The same Video API runs on two platforms with different credentials. Sessions, publishers,
+subscribers, events and lifecycle are the same on both, and so is everything else in this skill.
+Only credentials, server-side code, REST calls, account management and documentation differ.
+
+| | Vonage Video | OpenTok |
+|---|---|---|
+| Project identifier | Application ID (a UUID) | API key (digits only) |
+| Server secret | Private key (a PEM file) | API secret (a string) |
+| Account | Vonage Dashboard, one application per environment | OpenTok (TokBox) account portal, one project per environment |
+
+Decide which one the project uses **before writing credential, token, session-creation or REST
+code**:
+
+- **Existing project on OpenTok:** stay on OpenTok. Keep its API key and secret, its server SDK
+  and its credential names. Do not rename credentials, add a Vonage server SDK, or swap the API
+  key for an Application ID. Moving to Vonage Video is a migration the user asks for, not a side
+  effect of another task (`opentok-to-vonage-video-web`).
+- **Existing project on Vonage Video:** Application ID and private key.
+- **New project, or no credentials yet:** Vonage Video. New OpenTok accounts cannot be created.
+  If the user says a new project must join their existing OpenTok project, follow that
+  (`opentok-credentials`); do not suggest it yourself.
+- **Both, or unclear:** ask the user once, then follow the answer. A half-and-half setup (an
+  Application ID on the client, tokens from an API key on the server) cannot connect.
+
+Read the evidence, not package names: the credential shape, what the server SDK is constructed
+with, the credential variable names, and token-generation code. Neither package name decides on
+its own: the client packages are the same build, and the Node.js `opentok` package also runs on
+Vonage Video credentials. `references/platforms.md` lists the
+signals for every server and client SDK. Client-side tasks (screen sharing, signaling, quality,
+reconnection) are written the same way on both platforms, so do not stop to ask about the
+platform when the task touches no credentials or server code.
 
 ## Prerequisites
 
 Before any client can join a session:
 
-1. A Vonage Application with the Video capability enabled, yielding an Application ID. If the
-   user has no account or application yet, follow the `vonage-video-account-setup` skill.
+1. A project identifier: a Vonage Application with the Video capability enabled (Application
+   ID), or an existing OpenTok project (API key). If the user has no account or application
+   yet, follow the `vonage-video-account-setup` skill. For OpenTok credentials, follow
+   `opentok-credentials`.
 2. A Session ID, created **server-side**. Clients cannot create sessions.
 3. A per-client Token, generated **server-side**, carrying the client's role and expiry.
 4. On device clients, camera and microphone permissions must be declared by the application
@@ -62,18 +97,23 @@ framework.
 ## Finding Documentation
 
 When you need to look something up, prefer **developer.vonage.com** — it is the current,
-authoritative source and is written around the Application ID model.
+authoritative source for client SDK behaviour on both platforms, and is written around the
+Application ID model.
 
-`tokbox.com` hosts the legacy OpenTok documentation. Consult it only when developer.vonage.com
-does not cover the question, and then treat what you find as dated: it predates the Vonage
-platform and describes the deprecated **API key** credential model, older initialisation
-forms, and method variants that current SDKs mark deprecated. Translate anything you take from
-it into current terms — Application ID rather than API key — and never copy its credential
-naming into generated code. Where the two sources disagree, developer.vonage.com wins.
+`tokbox.com` hosts the older OpenTok documentation. For client SDK behaviour, consult it only
+when developer.vonage.com does not cover the question, and treat what you find as dated: it
+describes older initialisation forms and method variants that current SDKs mark deprecated.
+Where the two disagree on client behaviour, developer.vonage.com wins.
+
+Credentials and server-side code follow the project's platform. On a **Vonage Video**
+project, never copy API-key credentials or OpenTok server SDK calls from `tokbox.com`. On an
+**OpenTok** project, the OpenTok server SDK's own reference and README are the source for
+session creation, tokens and REST calls; do not translate them into Application ID code.
 
 ## Core Workflow
 
-1. The server returns Application ID, Session ID and Token to the client.
+1. The server returns the project identifier (Application ID or API key), Session ID and
+   Token to the client.
 2. The client connects to the session. **Connection is asynchronous** — the session is not
    usable until the connect callback fires. Do not publish, subscribe, or tear down before it.
 3. On successful connection, the client publishes its own stream.
@@ -213,8 +253,12 @@ on the answer first.
 
 ## Mistakes to Avoid
 
-- **Designing around an OpenTok API key** instead of a Vonage Application ID, including naming
-  credentials after the legacy platform. The API-key-based initialisation form is deprecated.
+- **Switching the project's platform as a side effect.** Renaming an OpenTok project's
+  credentials, adding a Vonage server SDK to it, or replacing its API key with an Application
+  ID while doing an unrelated task. Equally, starting a **new** project on API-key credentials.
+- **Mixing the two credential models** — an Application ID on the client with tokens signed by
+  an OpenTok API secret, or the reverse. The token and the project identifier must come from
+  the same project.
 - **Incomplete teardown.** Statistics or quality timers left polling after disconnect;
   subscriber tiles left rendered after the session ends; a failed subscriber's dead entry left
   in the collection. This is the most frequent defect by a wide margin.
@@ -240,15 +284,16 @@ on the answer first.
 - **Reaching for the older imperative UI framework by default** — building a screen in UIKit or
   Android Views when the project is not entirely built on them, usually because the SDK returns
   a native view object. Wrap that one view instead.
-- **Answering from legacy `tokbox.com` documentation** when developer.vonage.com covers the
-  question, which reintroduces API-key credentials and deprecated initialisation forms.
+- **Answering client SDK questions from `tokbox.com`** when developer.vonage.com covers them,
+  which reintroduces deprecated initialisation forms.
 
 ## Gotchas
 
 - Clients cannot mint their own credentials. Session creation and token generation are always
   server-side operations.
 - Tokens expire and carry a role. When a join fails, check token expiry and role before
-  investigating anything else.
+  investigating anything else, then that the token was made by the same project the client
+  names.
 - Screen sharing is a distinct publisher configuration, not a property toggled on the camera
   publisher. See the screenshare task skill.
 - A participant's own stream is echoed back by the session in some flows; when identity
@@ -259,14 +304,20 @@ on the answer first.
 - `vonage-video-account-setup` — creating the Vonage account, the Video application, and its
   credentials before any code is written.
   `npx skills add Vonage/video-api-ai-skills --skill vonage-video-account-setup`
+- `opentok-credentials` — the credentials of an existing OpenTok project, and checking that
+  its API key, session ID and token belong together.
+  `npx skills add Vonage/video-api-ai-skills --skill opentok-credentials`
+- `opentok-to-vonage-video-web` — moving an OpenTok project to Vonage Video credentials, when the
+  user asks for it.
+  `npx skills add Vonage/video-api-ai-skills --skill opentok-to-vonage-video-web`
 - `vonage-video-screenshare` — replacing the camera publisher with a screen source and
   restoring it afterwards.
-  `npx skills add Vonage/vonage-skills --skill vonage-video-screenshare`
+  `npx skills add Vonage/video-api-ai-skills --skill vonage-video-screenshare`
 - `vonage-video-signaling` — in-session text and data messages between participants.
-  `npx skills add Vonage/vonage-skills --skill vonage-video-signaling`
+  `npx skills add Vonage/video-api-ai-skills --skill vonage-video-signaling`
 - `vonage-video-quality` — media statistics, network quality monitoring, and reacting to
   degraded connections.
-  `npx skills add Vonage/vonage-skills --skill vonage-video-quality`
+  `npx skills add Vonage/video-api-ai-skills --skill vonage-video-quality`
 - `vonage-video-active-speaker` — detecting the current speaker from audio levels for speaker
   layouts and highlights.
   `npx skills add Vonage/video-api-ai-skills --skill vonage-video-active-speaker`

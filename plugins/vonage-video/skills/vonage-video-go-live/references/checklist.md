@@ -3,6 +3,11 @@
 Each check has an ID. The report refers to checks by ID, so never rename or reuse one. For each check:
 what to look at, and how to decide. Results are `pass`, `risk`, `fail` or `confirm` (see `SKILL.md`).
 
+**Platform.** Every check applies to Vonage Video and OpenTok projects alike (scanner `platform`). Where a
+check says **Application ID**, read it as the project's identifier on its platform: the Application ID on
+Vonage Video, the project API key on OpenTok. Where it says **Vonage Dashboard**, read the OpenTok account
+portal for an OpenTok project. Being on OpenTok is not itself a finding.
+
 ## A. SDK and companion libraries
 
 **A1 — Client SDK version.** Find the version that actually ships: the lockfile entry (scanner
@@ -19,19 +24,32 @@ or a package plus a CDN tag) means two `OT` globals and unpredictable behaviour.
 
 **A3 — Network test library.** If the app runs a pre-call test, check the package and major version in
 `known-issues-web.md`.
+- fail: the package does not match the platform (`opentok-network-test-js` takes an API key,
+  `@vonage/video-client-network-test` an Application ID).
 - risk: an older major version, or a version that needs a newer client SDK than the app ships.
 - risk: the test reuses the call's session ID. The test needs its own routed session.
 - pass: current major, own session. Not used: write `n/a`, and add a recommendation if the app serves
   users on corporate networks.
 
-**A4 — Obsolete code.** Screen-sharing extension registration, legacy API-key initialisation, or other
-deprecated calls the scanner lists.
+**A4 — Obsolete code.** Screen-sharing extension registration, or other deprecated calls the scanner lists.
+API-key credentials on an OpenTok project are not obsolete code (see A6).
 - risk if present. These rarely break on their own but mark code nobody has reviewed recently.
 
 **A5 — Leftover provider code.** Files that still use Twilio and Vonage together (scanner `mixedFiles`).
 - risk: both SDKs in the same file make it impossible to tell a platform issue from an integration issue.
   Recommend one adapter boundary behind a feature flag, so each call uses exactly one provider.
 - fail: both SDKs can be active in the same call.
+
+**A6 — One platform per call path.** The scanner's `platform`: `detected` comes from `evidence` (what the
+server SDK is constructed with, `OPENTOK_`/`TOKBOX_` variables, Vonage token generation); `hints` (package and
+generic variable names) only decide it when there is no evidence, and `basis` says so. Read the code they point
+at before writing a result: the `opentok` Node.js package also runs on Vonage credentials, and names like
+`API_KEY` belong to other services too.
+- pass: every piece is on one platform (`vonage` or `opentok`).
+- fail: one call path mixes them, for example tokens from an OpenTok server SDK and an Application ID on the
+  client. The client cannot connect.
+- risk: both platforms are present behind a deliberate switch (a migration in progress). Check that each
+  session is created, tokened and joined on one platform, and that the platform is stored with the session.
 
 ## B. Session behaviour
 
@@ -129,12 +147,12 @@ For each, record the result as pass / fail with the date and who ran it. Any unt
 user type. Tokens are re-issued for each join, not cached across calls.
 - risk: expiry shorter than the longest call; a rejoin after server rotation or a network drop then fails.
 
-**F3 — Private key storage.** The key comes from a secret manager or environment variable, per
-environment, and is not in the repo.
+**F3 — Secret storage.** The private key (Vonage Video) or API secret (OpenTok) comes from a secret manager
+or environment variable, per environment, and is not in the repo.
 
 ## G. Observability
 
-**G1 — IDs are logged.** For each call: Application ID (not secret), session ID, own connection ID,
+**G1 — IDs are logged.** For each call: Application ID or API key (not secret), session ID, own connection ID,
 stream IDs, SDK version, browser and OS. Without them, Vonage cannot look up the call.
 
 **G2 — Reconnection and quality events are logged**: reconnecting, reconnected, disconnected with reason,
