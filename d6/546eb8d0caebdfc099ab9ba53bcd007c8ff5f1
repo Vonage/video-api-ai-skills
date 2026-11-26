@@ -1,0 +1,23 @@
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/references/report-template.md
+  s_25605e48b2c848::t_4f336d9e6c2187 33
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/references/mapping.md
+  s_25605e48b2c848::t_4f336d9e6c2187 52,54
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/SKILL.md
+  s_25605e48b2c848::t_4f336d9e6c2187 45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d6546eb8d0caebdfc099ab9ba53bcd007c8ff5f1",
+  "prompts": {},
+  "sessions": {
+    "s_25605e48b2c848": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "645861a7-6fdc-4cf7-bb8f-5a084079c6bb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
