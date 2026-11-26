@@ -86,7 +86,7 @@ the task skills unchanged. The client package does not decide the platform (see 
    the API key, the session ID matches, the role is present, the scope (JWT only) and the expiry.
    It does not check the signature; the platform checks it when a client connects.
 
-It also stops early if the API key is a UUID: that is a Vonage Application ID, and the project is
+It also stops early if the API key is a UUID: that is a Vonage Video Application ID, and the project is
 on Vonage Video (`vonage-video-api-account-setup`).
 
 The user runs it in their own terminal:
@@ -109,7 +109,7 @@ should not share that output.
 | `Unauthorized token` at step 1 | The API key is unknown to the OpenTok API | Check the API key, and that it is an OpenTok key, not an Application ID |
 | `Invalid session id` at step 2 | The session was created by another project | Create sessions with the same API key the client uses |
 | Issuer does not match at step 3 | The token was made by another project's secret | Same project for session, token and client |
-| `application_id` in the token | The token came from a Vonage Video application | The server and client are on different platforms; pick one |
+| `application_id` in the token | The token came from a Vonage Video Application | The server and client are on different platforms; pick one |
 | Token expired | Token reused or expiry too short | Generate per join, longer expiry |
 
 ## Mistakes to Avoid
@@ -128,7 +128,7 @@ should not share that output.
 - **Cannot create new OpenTok accounts.** New accounts are created in the Vonage Dashboard and use
   Vonage Video credentials.
 - **Cannot use the Vonage CLI or the Vonage Dashboard to manage an OpenTok project.** They manage
-  Vonage applications.
+  Vonage Video Applications.
 - **Cannot join a session with a token from a different project.**
 - **Cannot move an OpenTok account to the Vonage Dashboard yourself.** That goes through Vonage
   support.

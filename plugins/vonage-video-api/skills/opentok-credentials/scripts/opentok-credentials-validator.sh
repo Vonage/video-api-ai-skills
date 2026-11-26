@@ -7,7 +7,7 @@
 #   2. Session ID
 #   3. OpenTok token (decoded locally: JWT or the older T1== format)
 #
-# For OpenTok projects only (numeric API key + API secret). Vonage Video applications use an
+# For OpenTok projects only (numeric API key + API secret). Vonage Video Applications use an
 # Application ID and a private key; this script does not check those.
 #
 # Run it in your own terminal. Never paste the secret or the token into a chat.
@@ -265,7 +265,7 @@ validate_opentok_token() {
 
   # The token's issuer must be the API key we are using.
   if [ "$issuer_name" = "application_id" ]; then
-    fail "The token carries an application_id (${issuer:-missing}): it was made for a Vonage Video application, not an OpenTok project. Use a token from the OpenTok project's server SDK, or move the client to Vonage Video credentials."
+    fail "The token carries an application_id (${issuer:-missing}): it was made for a Vonage Video Application, not an OpenTok project. Use a token from the OpenTok project's server SDK, or move the client to Vonage Video credentials."
   elif [ -n "$issuer" ] && [ "$issuer" = "$API_KEY" ]; then
     ok "$issuer_name matches API_KEY ($API_KEY)"
   else
@@ -321,7 +321,7 @@ require API_KEY API_SECRET
 case "$API_KEY" in
   *[!0-9]*)
     if printf '%s' "$API_KEY" | grep -Eq '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$'; then
-      fail "API_KEY looks like a Vonage Application ID (a UUID). This script checks OpenTok projects only. Vonage Video applications use an Application ID and a private key."
+      fail "API_KEY looks like a Vonage Video Application ID (a UUID). This script checks OpenTok projects only. Vonage Video Applications use an Application ID and a private key."
       exit 1
     fi
     warn "API_KEY is not all digits. OpenTok project API keys are numeric; check that the right value is set." ;;
