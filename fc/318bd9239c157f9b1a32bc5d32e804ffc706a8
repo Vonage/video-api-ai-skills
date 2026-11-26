@@ -1,0 +1,21 @@
+docs/production-skills.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 9-12,14
+skills.sh.json
+  s_b7257e92fc6077::t_5aa4db6dd83023 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fc318bd9239c157f9b1a32bc5d32e804ffc706a8",
+  "prompts": {},
+  "sessions": {
+    "s_b7257e92fc6077": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7596c744-7659-4591-b9fa-cfd57df8e496",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
