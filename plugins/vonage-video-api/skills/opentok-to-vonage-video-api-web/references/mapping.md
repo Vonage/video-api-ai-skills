@@ -49,9 +49,9 @@ reconnection do not change. A migration changes:
 | `audio-connector` | `websocketConnect` | `connectToWebsocket` | direct | |
 | `captions` | `startCaptions`, `stopCaptions` | `enableCaptions`, `disableCaptions` | direct | |
 | `render` | `startRender`, `stopRender`, `getRender`, `listRenders` | `startExperienceComposerRender`, `stopExperienceComposerRender`, `getExperienceComposerRender`, `listExperienceComposerRenders` | direct | |
-| `callbacks-api` | `registerCallback`, `unregisterCallback`, `listCallbacks` | Callback URLs on the Vonage application (Dashboard, or the Vonage CLI) | none | Remove the calls; list each URL under Vonage settings in the plan for the user to configure. |
+| `callbacks-api` | `registerCallback`, `unregisterCallback`, `listCallbacks` | Callback URLs on the Vonage Video Application (Dashboard, or the Vonage CLI) | none | Remove the calls; list each URL under Vonage settings in the plan for the user to configure. |
 | `rest-direct` | HTTP calls to `api.opentok.com` with `X-OPENTOK-AUTH` (a JWT signed with the API secret), `generateJwt` | `video.api.vonage.com` with `Authorization: Bearer` (a JWT signed with the private key), or the `@vonage/video` method for the same call | direct | Prefer the SDK method. Paths keyed by API key are keyed by Application ID. |
-| `callback-handler` | Handlers reading OpenTok callback payloads (`partnerId`, session monitoring, archive status) | The same events from the Vonage application | direct | Compare every field the handler reads with the Vonage callback reference before changing it. Verify signatures if the user turns on signed callbacks. |
+| `callback-handler` | Handlers reading OpenTok callback payloads (`partnerId`, session monitoring, archive status) | The same events from the Vonage Video Application | direct | Compare every field the handler reads with the Vonage callback reference before changing it. Verify signatures if the user turns on signed callbacks. |
 
 ## Client
 

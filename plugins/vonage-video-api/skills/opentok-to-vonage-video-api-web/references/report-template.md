@@ -30,7 +30,7 @@ Result is one of `done`, `done differently` (explain under Deviations), or `skip
 - REST features exercised: <list, or unverified>
 
 ## Before production
-- [ ] Each environment has its own Vonage application, and its Application ID and private key are in the secret store
+- [ ] Each environment has its own Vonage Video Application, and its Application ID and private key are in the secret store
 - [ ] Callback URLs are configured on each application, with signatures verified if turned on
 - [ ] Cutover switch tested both ways (to Vonage Video and back to OpenTok)
 - [ ] `vonage-video-api-go-live` audit run against the production application
