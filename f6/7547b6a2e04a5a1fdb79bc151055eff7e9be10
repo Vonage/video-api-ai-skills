@@ -1,0 +1,21 @@
+README.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 5,20,23,27,37,47,57-67,72,102,109,120,124
+  s_b7257e92fc6077::t_c76fc20cfe600a 82,90-92
+  s_b7257e92fc6077::t_b557c48851dc50 3,68-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f67547b6a2e04a5a1fdb79bc151055eff7e9be10",
+  "prompts": {},
+  "sessions": {
+    "s_b7257e92fc6077": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7596c744-7659-4591-b9fa-cfd57df8e496",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
