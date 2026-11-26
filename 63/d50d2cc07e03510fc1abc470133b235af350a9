@@ -1,0 +1,141 @@
+plugins/vonage-video-api/skills/vonage-video-api-go-live/scripts/audit-web.mjs
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-284
+  s_b7257e92fc6077::t_8c38c24ee9da3c 285-287
+plugins/vonage-video-api/skills/vonage-video-api-go-live/references/support-request-template.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-37
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-dominant-speaker.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-289
+plugins/vonage-video-api/skills/vonage-video-api-diagnostics/references/evidence-web.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-101
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/references/plan-template.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-76
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/architecture.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-98
+plugins/vonage-video-api/skills/vonage-video-api-enterprise-network/references/verify.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-61
+plugins/vonage-video-api/skills/opentok-credentials/SKILL.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-56,58-117,119-146
+  s_b7257e92fc6077::t_8a4fda8880687c 57,118
+docs/platform-migration-skills.md
+  s_b7257e92fc6077::t_b557c48851dc50 1
+  s_b7257e92fc6077::t_5aa4db6dd83023 2-6,8-11,13-93
+  s_b7257e92fc6077::t_c76fc20cfe600a 7,12
+plugins/vonage-video-api/skills/opentok-credentials/scripts/opentok-credentials-validator.sh
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-340
+plugins/vonage-video-api/skills/vonage-video-api-enterprise-network/SKILL.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-108
+plugins/vonage-video-api/skills/vonage-video-api-go-live/references/checklist.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-177
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-reconnection.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-320
+plugins/vonage-video-api/skills/vonage-video-api-diagnostics/SKILL.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-130
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/assets/token-endpoint.js
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-44
+plugins/vonage-video-api/skills/vonage-video-api-enterprise-network/assets/network-requirements-template.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-51
+plugins/vonage-video-api/skills/vonage-video-api-active-speaker/SKILL.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-140
+plugins/vonage-video-api/skills/vonage-video-api/SKILL.md
+  s_b7257e92fc6077::t_8a4fda8880687c 48,257
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-47,49-256,258-332
+plugins/vonage-video-api/skills/vonage-video-api-diagnostics/references/triage-web.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-114
+plugins/vonage-video-api/skills/vonage-video-api-reconnection/SKILL.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-171
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-publish-unpublish.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-237
+plugins/vonage-video-api/skills/vonage-video-api-screenshare/SKILL.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-90
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-subscribe.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-235
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-device-switching.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-385
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-mute-unmute.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-405
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/mapping.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-116,118-125
+  s_b7257e92fc6077::t_8a4fda8880687c 117
+plugins/vonage-video-api/skills/vonage-video-api-enterprise-network/references/ip-proxy.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-69
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-data-messages.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-461
+plugins/vonage-video-api/skills/vonage-video-api-signaling/SKILL.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-88
+plugins/vonage-video-api/skills/vonage-video-api-enterprise-network/references/turn-and-firewall.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-69
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-event-handling.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-301
+plugins/vonage-video-api/skills/vonage-video-api/references/platforms.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-39,41-70,72-73
+  s_b7257e92fc6077::t_8a4fda8880687c 40,71
+plugins/vonage-video-api/skills/vonage-video-api-account-setup/SKILL.md
+  s_b7257e92fc6077::t_8a4fda8880687c 72
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-71,73-228
+plugins/vonage-video-api/.claude-plugin/plugin.json
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-2,4-14
+  s_b7257e92fc6077::t_b557c48851dc50 3
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/references/report-template.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-38
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/plan-template.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-106
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/SKILL.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-143
+plugins/vonage-video-api/skills/vonage-video-api-go-live/references/report-template.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-59
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/references/mapping.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-9,11-29,31-72
+  s_b7257e92fc6077::t_8a4fda8880687c 10,30
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-connect-disconnect.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-326
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-screen-share.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-425
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/SKILL.md
+  s_b7257e92fc6077::t_8a4fda8880687c 58,170-171
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-57,59-169,172-176
+plugins/vonage-video-api/skills/vonage-video-api-diagnostics/references/support-bundle-template.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-8,10-60
+  s_b7257e92fc6077::t_8a4fda8880687c 9
+plugins/vonage-video-api/skills/vonage-video-api-diagnostics/assets/minimal-repro.html
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-198
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/scripts/detect.mjs
+  s_b7257e92fc6077::t_8a4fda8880687c 108
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-107,109-239
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/report-template.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-41,43-51
+  s_b7257e92fc6077::t_8a4fda8880687c 42
+plugins/vonage-video-api/skills/vonage-video-api-enterprise-network/assets/nginx-ip-proxy.conf
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-71
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/assets/client.js
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-66
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/scripts/detect.mjs
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-223
+docs/vonage-video-api-sdk-skills.md
+  s_b7257e92fc6077::t_8a4fda8880687c 1,3
+  s_b7257e92fc6077::t_5aa4db6dd83023 2,4-25
+plugins/vonage-video-api/skills/vonage-video-api-go-live/SKILL.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-135
+plugins/vonage-video-api/skills/vonage-video-api-quality/SKILL.md
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-100
+plugins/vonage-video-api/skills/vonage-video-api-go-live/references/known-issues-web.md
+  s_b7257e92fc6077::t_8a4fda8880687c 1
+  s_b7257e92fc6077::t_5aa4db6dd83023 2-120
+plugins/vonage-video-api/skills/vonage-video-api-diagnostics/assets/diagnostics-web.js
+  s_b7257e92fc6077::t_5aa4db6dd83023 1-200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "63d50d2cc07e03510fc1abc470133b235af350a9",
+  "prompts": {},
+  "sessions": {
+    "s_b7257e92fc6077": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7596c744-7659-4591-b9fa-cfd57df8e496",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
