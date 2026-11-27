@@ -3,7 +3,7 @@ name: vonage-video-api-screenshare
 description: Covers screen sharing in a Vonage Video session — the separate screen publisher, capture configuration, content hints, and restoring the camera afterwards. Use when adding screen, window, or document sharing to a Vonage Video application.
 metadata:
   author: vonage-devrel
-  version: "0.1.0"
+  version: "1.0.0"
   product: video
   docs: https://developer.vonage.com/en/video/overview
 ---
