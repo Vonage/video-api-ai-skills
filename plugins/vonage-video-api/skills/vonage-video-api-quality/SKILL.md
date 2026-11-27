@@ -3,7 +3,7 @@ name: vonage-video-api-quality
 description: Covers media quality monitoring in Vonage Video — polling media statistics, deriving packet loss and bitrate from cumulative counters, and stopping polling correctly on disconnect. Use when adding network quality indicators, diagnostics, or adaptive behaviour to a Vonage Video application.
 metadata:
   author: vonage-devrel
-  version: "0.1.0"
+  version: "1.0.0"
   product: video
   docs: https://developer.vonage.com/en/video/overview
 ---

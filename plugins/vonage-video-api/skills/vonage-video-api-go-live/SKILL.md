@@ -4,7 +4,7 @@ description: Read-only production readiness audit for a Vonage Video or OpenTok 
 compatibility: The bundled scanner needs Node.js 18+ and covers web apps. For other platforms, run the checklist by reading the code.
 metadata:
   author: vonage
-  version: "0.1.0"
+  version: "1.0.0"
   product: video
   platforms: web
   docs: https://developer.vonage.com/en/video/overview

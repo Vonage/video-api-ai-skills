@@ -3,7 +3,7 @@ name: vonage-video-api-reconnection
 description: Covers how a Vonage Video client recovers from network drops, server rotation, session migration and media-path changes, which events mean "wait" and which mean "the call is over", how to read the disconnect reason, and when (if ever) the app should rejoin on its own. Use when writing or reviewing reconnection, resilience or "call keeps dropping" logic, when porting reconnection code from another provider, or when a client gets stuck reconnecting or drops calls after brief network loss.
 metadata:
   author: vonage
-  version: "0.1.0"
+  version: "1.0.0"
   product: video
   docs: https://developer.vonage.com/en/video/guides/server-rotation
 ---

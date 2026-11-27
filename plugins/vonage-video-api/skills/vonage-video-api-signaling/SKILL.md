@@ -3,7 +3,7 @@ name: vonage-video-api-signaling
 description: Covers in-session messaging in Vonage Video — broadcasting and targeting signals, message types, distinguishing your own echoed messages, and delivery during reconnection. Use when adding chat, reactions, or custom control messages to a Vonage Video application.
 metadata:
   author: vonage-devrel
-  version: "0.1.0"
+  version: "1.0.0"
   product: video
   docs: https://developer.vonage.com/en/video/overview
 ---

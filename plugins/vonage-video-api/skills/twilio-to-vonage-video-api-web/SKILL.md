@@ -4,7 +4,7 @@ description: Migrate a web app from Twilio Programmable Video (twilio-video.js) 
 compatibility: Needs Node.js 18+ for the scanner and the Node.js version required by @vonage/video for the token endpoint.
 metadata:
   author: vonage
-  version: "2.1.0"
+  version: "1.0.0"
   product: video
   platforms: web
 ---

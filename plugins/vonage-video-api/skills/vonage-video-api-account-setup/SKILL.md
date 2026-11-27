@@ -3,7 +3,7 @@ name: vonage-video-api-account-setup
 description: Covers setting up a Vonage account for the Video API from scratch — sign-up, the free trial and its limits, creating an application with the Video capability, the Application ID and private key, the Vonage CLI, callback URLs, and checking the setup works before writing code. Use before any other Vonage Video skill when the user has no Vonage account, no Video application, or no credentials yet. For a project that already has OpenTok API key and secret credentials, use opentok-credentials instead.
 metadata:
   author: vonage-devrel
-  version: "0.1.0"
+  version: "1.0.0"
   product: video
   docs: https://developer.vonage.com/en/video/getting-started
 ---

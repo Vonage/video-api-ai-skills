@@ -1,7 +1,7 @@
 {
   "name": "vonage-video-api",
   "displayName": "Vonage Video API",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Skills for building with the Vonage Video API: the session/publisher/subscriber model, account setup, screen sharing, signaling, quality monitoring, active speaker detection, reconnection and session migration, go-live readiness audits, diagnostics and support bundles, enterprise networks (IP proxy, TURN), projects on OpenTok credentials and checking them, and migrating from Twilio Video or from OpenTok credentials.",
   "author": {
     "name": "Vonage",

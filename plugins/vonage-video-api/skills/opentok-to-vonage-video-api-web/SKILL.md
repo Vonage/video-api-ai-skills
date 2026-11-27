@@ -4,7 +4,7 @@ description: Move an existing OpenTok (TokBox) Video project to Vonage Video cre
 compatibility: Needs Node.js 18+ for the scanner, and the Node.js version required by @vonage/video for the ported server.
 metadata:
   author: vonage
-  version: "0.1.0"
+  version: "1.0.0"
   product: video
   platforms: web
 ---

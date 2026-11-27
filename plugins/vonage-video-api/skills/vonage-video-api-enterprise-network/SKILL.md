@@ -4,7 +4,7 @@ description: Set up and verify Vonage Video for restrictive and enterprise netwo
 compatibility: Concepts apply to every platform. Code examples, the sample proxy and the verification steps target web clients; mobile clients use the same add-ons with platform-specific settings.
 metadata:
   author: vonage
-  version: "0.1.0"
+  version: "1.0.0"
   product: video
   platforms: web
   docs: https://developer.vonage.com/en/video/guides/ip-proxy

@@ -3,7 +3,7 @@ name: vonage-video-api
 description: Covers the Vonage Video conceptual model — sessions, publishers, subscribers, tokens, the terminal-vs-transient connection lifecycle, and teardown — plus telling a Vonage Video project (Application ID) from an OpenTok project (API key) and keeping each on its own credentials, and the failure modes AI tools most often produce. Use when building any real-time video application with Vonage Video or OpenTok on any platform (web, iOS, Android, React).
 metadata:
   author: vonage
-  version: "0.3.1"
+  version: "1.0.0"
   product: video
   docs: https://developer.vonage.com/en/video/overview
 ---

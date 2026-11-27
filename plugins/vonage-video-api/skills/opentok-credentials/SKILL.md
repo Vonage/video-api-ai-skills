@@ -4,7 +4,7 @@ description: Covers the credentials of an existing OpenTok (TokBox) Video projec
 compatibility: The checking script needs bash, curl, openssl and base64.
 metadata:
   author: vonage
-  version: "0.1.0"
+  version: "1.0.0"
   product: video
   docs: https://developer.vonage.com/en/video/overview
 ---
