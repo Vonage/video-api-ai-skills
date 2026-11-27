@@ -7,8 +7,8 @@
   },
   "plugins": [
     {
-      "name": "vonage-video",
-      "source": "./plugins/vonage-video",
+      "name": "vonage-video-api",
+      "source": "./plugins/vonage-video-api",
       "description": "Skills for building with the Vonage Video API on Vonage Video or OpenTok credentials, and migrating from Twilio Video or from OpenTok credentials.",
       "category": "development",
       "tags": ["vonage", "video", "webrtc"]

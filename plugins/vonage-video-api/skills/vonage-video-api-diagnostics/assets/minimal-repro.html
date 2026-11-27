@@ -1,0 +1,198 @@
+<!doctype html>
+<!--
+  Minimal Vonage Video reproduction page, from the vonage-video-api-diagnostics skill.
+  It joins a session with only the SDK and the options you pick, so you can tell a platform or configuration
+  problem (it fails here too) from an integration problem (it works here, fails in the app).
+
+  Serve this folder over localhost or https, next to diagnostics-web.js:
+    npx http-server <this folder> -p 8080     or     python3 -m http.server 8080
+  Open http://localhost:8080/minimal-repro.html in each browser you test.
+
+  Paste the Application ID (Vonage Video) or the project API key (OpenTok), the session ID and a fresh token
+  from your own server. They stay in the page: nothing is put in the URL or sent anywhere except to Vonage by
+  the SDK. Pick the same client package the app ships.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vonage Video minimal repro</title>
+  <style>
+    body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; max-width: 960px; }
+    fieldset { margin-bottom: 12px; }
+    label { display: block; margin: 4px 0; }
+    input[type=text], input[type=password] { width: 100%; box-sizing: border-box; }
+    #media { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    #media > div { width: 320px; height: 240px; background: #222; }
+    #log { white-space: pre-wrap; background: #f4f4f4; padding: 8px; max-height: 320px; overflow: auto; font: 12px ui-monospace, monospace; }
+    button { margin: 4px 4px 4px 0; }
+  </style>
+</head>
+<body>
+  <h1>Vonage Video minimal repro</h1>
+  <fieldset>
+    <legend>Credentials (from your server)</legend>
+    <label>Application ID, or OpenTok API key <input id="appId" type="text" autocomplete="off"></label>
+    <label>Session ID <input id="sessionId" type="text" autocomplete="off"></label>
+    <label>Token <input id="token" type="password" autocomplete="off"></label>
+  </fieldset>
+  <fieldset>
+    <legend>Match the app's setup</legend>
+    <label>SDK package (same as the app)
+      <select id="sdkPackage">
+        <option value="@vonage/client-sdk-video">@vonage/client-sdk-video</option>
+        <option value="@opentok/client">@opentok/client</option>
+      </select>
+    </label>
+    <label>SDK version (same as the app) <input id="sdkVersion" type="text" value="2.36.0"></label>
+    <label><input id="sessionMigration" type="checkbox"> Session migration</label>
+    <label><input id="relayOnly" type="checkbox"> Relay only (TURN), like a restrictive network</label>
+    <label>IP proxy URL (leave empty if the app does not use one) <input id="proxyUrl" type="text" placeholder="https://proxy.example.com"></label>
+    <label><input id="publishVideo" type="checkbox" checked> Publish video</label>
+    <label><input id="publishAudio" type="checkbox" checked> Publish audio</label>
+    <label><input id="debugLogs" type="checkbox"> SDK debug logging in the console</label>
+  </fieldset>
+  <button id="join">Join</button>
+  <button id="leave" disabled>Leave</button>
+  <button id="ice" disabled>Show media path</button>
+  <button id="report" disabled>Report issue to Vonage</button>
+  <button id="download">Download diagnostics</button>
+  <div id="media"></div>
+  <div id="log"></div>
+
+  <script type="module">
+    import { createVonageDiagnostics } from './diagnostics-web.js';
+
+    const $ = id => document.getElementById(id);
+    let OT = null;
+    let diag = null;
+    let session = null;
+    let loadedVersion = null; // "<package>@<version>", to refuse a second, different SDK in the same page
+
+    function log(...parts) {
+      const line = `${new Date().toISOString()} ${parts.map(p => (typeof p === 'string' ? p : JSON.stringify(p))).join(' ')}`;
+      $('log').textContent += `${line}\n`;
+      $('log').scrollTop = $('log').scrollHeight;
+    }
+
+    const SDK_PACKAGES = new Set(['@vonage/client-sdk-video', '@opentok/client']);
+
+    function loadSdk(pkg, version) {
+      const wanted = `${pkg}@${version}`;
+      if (loadedVersion) {
+        if (loadedVersion !== wanted) throw new Error(`SDK ${loadedVersion} already loaded; reload the page to change package or version`);
+        return Promise.resolve(window.OT);
+      }
+      if (!SDK_PACKAGES.has(pkg)) throw new Error(`unknown SDK package ${pkg}`);
+      if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('SDK version must be an exact version, like 2.36.0');
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = `https://unpkg.com/${pkg}@${version}/dist/js/opentok.min.js`;
+        script.onload = () => { loadedVersion = wanted; resolve(window.OT); };
+        script.onerror = () => reject(new Error(`could not load SDK ${wanted}`));
+        document.head.appendChild(script);
+      });
+    }
+
+    // Callback forms, so the page also runs the older SDK versions an app may still ship.
+    const done = (resolve, reject) => error => (error ? reject(error) : resolve());
+    const connect = token => new Promise((res, rej) => session.connect(token, done(res, rej)));
+    const publish = publisher => new Promise((res, rej) => session.publish(publisher, done(res, rej)));
+    const subscribe = (stream, el, props) => new Promise((res, rej) => {
+      const sub = session.subscribe(stream, el, props, error => (error ? rej(error) : res(sub)));
+    });
+
+    function tile() {
+      const el = document.createElement('div');
+      $('media').appendChild(el);
+      return el;
+    }
+
+    async function join() {
+      $('join').disabled = true;
+      try {
+        OT = await loadSdk($('sdkPackage').value, $('sdkVersion').value.trim());
+        // The IP proxy must be set before any other SDK call.
+        if ($('proxyUrl').value.trim()) OT.setProxyUrl($('proxyUrl').value.trim());
+        diag ||= createVonageDiagnostics(OT, {
+          sdkPackage: $('sdkPackage').value,
+          sdkVersion: $('sdkVersion').value.trim(),
+          logLevel: $('debugLogs').checked ? OT.DEBUG : null,
+        });
+
+        const options = {};
+        if ($('sessionMigration').checked) options.sessionMigration = true;
+        if ($('relayOnly').checked) options.iceConfig = { transportPolicy: 'relay' };
+        session = OT.initSession($('appId').value.trim(), $('sessionId').value.trim(), options);
+        diag.watchSession(session, $('appId').value.trim());
+
+        session.on({
+          sessionReconnecting: () => log('session reconnecting'),
+          sessionReconnected: () => log('session reconnected'),
+          sessionDisconnected: e => { log('session disconnected', { reason: e.reason }); reset(); },
+          streamCreated: async ({ stream }) => {
+            try {
+              const sub = await subscribe(stream, tile(), { width: '100%', height: '100%' });
+              diag.watchSubscriber(sub);
+              sub.on({
+                disconnected: () => log('subscriber interrupted', stream.streamId),
+                connected: () => log('subscriber connected', stream.streamId),
+              });
+              log('subscribed', stream.streamId);
+            } catch (e) {
+              log('subscribe failed', { name: e.name, message: e.message });
+            }
+          },
+          streamDestroyed: e => log('stream destroyed', { streamId: e.stream.streamId, reason: e.reason }),
+        });
+
+        await connect($('token').value.trim());
+        log('connected', { connectionId: session.connection.connectionId, sdk: loadedVersion });
+
+        const publisher = OT.initPublisher(tile(), {
+          width: '100%', height: '100%',
+          publishVideo: $('publishVideo').checked,
+          publishAudio: $('publishAudio').checked,
+        });
+        diag.watchPublisher(publisher);
+        try {
+          await publish(publisher);
+          log('published', publisher.stream && publisher.stream.streamId);
+        } catch (e) {
+          log('publish failed', { name: e.name, message: e.message });
+          publisher.destroy();
+        }
+        $('leave').disabled = false;
+        $('ice').disabled = false;
+        $('report').disabled = false;
+      } catch (e) {
+        log('join failed', { name: e.name, message: e.message });
+        reset();
+      }
+    }
+
+    function reset() {
+      $('media').replaceChildren();
+      $('join').disabled = false;
+      $('leave').disabled = true;
+      $('ice').disabled = true;
+    }
+
+    $('join').onclick = join;
+    $('leave').onclick = () => session && session.disconnect();
+    $('ice').onclick = async () => log('media path', await diag.iceSummary());
+    $('report').onclick = async () => {
+      try { log('report ID (give this to Vonage support)', await diag.reportIssue()); } catch (e) { log('report failed', e.name || e.message); }
+    };
+    $('download').onclick = async () => {
+      if (!diag) { log('nothing recorded yet'); return; }
+      const data = await diag.bundle({ options: { sessionMigration: $('sessionMigration').checked, relayOnly: $('relayOnly').checked, proxy: !!$('proxyUrl').value.trim() } });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      a.download = `vonage-diagnostics-${Date.now()}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+  </script>
+</body>
+</html>

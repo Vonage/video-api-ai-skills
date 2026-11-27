@@ -6,12 +6,12 @@ to every Vonage Video app, whether it was built new or migrated from another pro
 
 | Skill | Type | What it does |
 |---|---|---|
-| `vonage-video-go-live` | workflow | Read-only readiness audit before cutover, with a GO / NO-GO report |
-| `vonage-video-reconnection` | task (SDK) | How reconnection, server rotation and session migration behave, and how an app should react |
-| `vonage-video-diagnostics` | workflow | Triage a failure, collect evidence, and build a support bundle without sharing source code |
-| `vonage-video-enterprise-network` | workflow | IP proxy, TURN, firewall allow lists, and how to prove traffic goes where it should |
+| `vonage-video-api-go-live` | workflow | Read-only readiness audit before cutover, with a GO / NO-GO report |
+| `vonage-video-api-reconnection` | task (SDK) | How reconnection, server rotation and session migration behave, and how an app should react |
+| `vonage-video-api-diagnostics` | workflow | Triage a failure, collect evidence, and build a support bundle without sharing source code |
+| `vonage-video-api-enterprise-network` | workflow | IP proxy, TURN, firewall allow lists, and how to prove traffic goes where it should |
 
-`vonage-video-reconnection` is an SDK skill and follows `sdk-skills.md`: no code, package names or
+`vonage-video-api-reconnection` is an SDK skill and follows `vonage-video-api-sdk-skills.md`: no code, package names or
 method signatures. The workflow skills may name SDK calls, packages and versions, but keep them out of
 `SKILL.md` where they can: put platform specifics in `references/<topic>-<platform>.md` (web first),
 and scripts in `scripts/`. Scripts are read-only, need only Node.js 18+, and print JSON.
