@@ -1,0 +1,18 @@
+CHANGELOG.md
+  h_4202290f411bdc 1-30
+README.md
+  h_4202290f411bdc 123-150
+scripts/set-version.sh
+  h_4202290f411bdc 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3b74c628178ec11155a1aa332ef2a9225d51c567",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
