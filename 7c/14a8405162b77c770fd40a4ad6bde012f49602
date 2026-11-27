@@ -1,0 +1,28 @@
+plugins/vonage-video-api/skills/vonage-video-api-account-setup/SKILL.md
+  h_4202290f411bdc 6
+plugins/vonage-video-api/skills/vonage-video-api-active-speaker/SKILL.md
+  h_4202290f411bdc 6
+plugins/vonage-video-api/skills/vonage-video-api-diagnostics/SKILL.md
+  h_4202290f411bdc 7
+plugins/vonage-video-api/skills/vonage-video-api-enterprise-network/SKILL.md
+  h_4202290f411bdc 7
+plugins/vonage-video-api/skills/vonage-video-api-go-live/SKILL.md
+  h_4202290f411bdc 7
+plugins/vonage-video-api/skills/vonage-video-api-quality/SKILL.md
+  h_4202290f411bdc 6
+plugins/vonage-video-api/skills/vonage-video-api-reconnection/SKILL.md
+  h_4202290f411bdc 6
+plugins/vonage-video-api/skills/vonage-video-api-screenshare/SKILL.md
+  h_4202290f411bdc 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7c14a8405162b77c770fd40a4ad6bde012f49602",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
