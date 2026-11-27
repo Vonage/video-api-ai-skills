@@ -1,0 +1,24 @@
+.github/workflows/validate-plugin.yml
+  h_4202290f411bdc 11-12,22-23,98-123
+plugins/vonage-video-api/.claude-plugin/plugin.json
+  h_4202290f411bdc 4
+plugins/vonage-video-api/skills/opentok-credentials/SKILL.md
+  h_4202290f411bdc 7
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/SKILL.md
+  h_4202290f411bdc 7
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/SKILL.md
+  h_4202290f411bdc 7
+plugins/vonage-video-api/skills/vonage-video-api/SKILL.md
+  h_4202290f411bdc 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fae57f3fab65df1b4fa2f7b20b5b71c8eb86a7e1",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
