@@ -8,6 +8,8 @@ on:
       - "skills.sh.json"
       - "docs/**"
       - "README.md"
+      - "CHANGELOG.md"
+      - "scripts/**"
       - ".github/workflows/validate-plugin.yml"
   push:
     branches: [main]
@@ -17,6 +19,8 @@ on:
       - "skills.sh.json"
       - "docs/**"
       - "README.md"
+      - "CHANGELOG.md"
+      - "scripts/**"
       - ".github/workflows/validate-plugin.yml"
   workflow_dispatch:
 
@@ -90,4 +94,30 @@ jobs:
             count=$((count + 1))
           done
           echo "Checked ${count} skills"
+          exit $status
+
+      - name: Check versions
+        run: |
+          status=0
+          for manifest in plugins/*/.claude-plugin/plugin.json; do
+            version="$(node -p "require('./${manifest}').version")"
+            if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error file=$manifest::version '${version}' is not major.minor.patch"
+              status=1
+              continue
+            fi
+            if ! grep -q "^## \[${version}\]" CHANGELOG.md; then
+              echo "::error file=CHANGELOG.md::No '## [${version}]' section for the version in ${manifest}"
+              status=1
+            fi
+            plugin_dir="$(dirname "$(dirname "$manifest")")"
+            for file in "$plugin_dir"/skills/*/SKILL.md; do
+              skill_version="$(awk 'NR>1 && /^---$/ {exit} NR>1 && sub(/^  version:[[:space:]]*/, "") {gsub(/"/, ""); print; exit}' "$file")"
+              if [ "$skill_version" != "$version" ]; then
+                echo "::error file=$file::metadata.version '${skill_version}' must match ${manifest} version '${version}' (run scripts/set-version.sh ${version})"
+                status=1
+              fi
+            done
+            echo "${manifest}: ${version}"
+          done
           exit $status
