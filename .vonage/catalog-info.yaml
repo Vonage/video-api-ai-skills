@@ -1,0 +1,31 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: video-ai-skills
+  title: Video AI Skills
+  description: AI agent skills and Claude Code plugin that help developers onboard to and build with the Vonage Video API SDKs.
+  annotations:
+    vonage.com/jira-id: VPF
+  tags:
+    - tier3
+spec:
+  type: library
+  owner: group:orgdata/vdk
+  domain: video-api
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: video-ai-skills
+  description: Video AI Skills Component
+  annotations:
+    github.com/project-slug: Vonage/video-api-ai-skills
+spec:
+  type: library
+  owner: group:orgdata/vdk
+  system: video-ai-skills
+  lifecycle: production
+  dependsOn:
+    - component:default/video-js-sdk
+    - component:default/video-native-sdks
