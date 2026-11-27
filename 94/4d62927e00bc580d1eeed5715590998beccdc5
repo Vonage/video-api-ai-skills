@@ -1,0 +1,14 @@
+plugins/vonage-video-api/skills/vonage-video-api-signaling/SKILL.md
+  h_4202290f411bdc 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "944d62927e00bc580d1eeed5715590998beccdc5",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
