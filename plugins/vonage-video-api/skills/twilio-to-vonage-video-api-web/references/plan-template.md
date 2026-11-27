@@ -66,11 +66,17 @@ Settings with no Twilio equivalent. The scanner cannot find them, so decide them
 | App-level reconnection logic replaced | <file:line → what replaces it, or "none found"> | The SDK owns reconnection; app timers must not compete with it |
 
 ## Token server
-- Current: <file:line, env vars by name, auth in front of it or not>
-- Replacement: Vonage token endpoint from `assets/token-endpoint.js`, behind the app's auth
-- Identity: <where the authenticated user comes from; never from the request body>
-- Room name → sessionId storage: <in-memory for dev | DB/cache for prod, or see D<n>>
-- New env vars: `VONAGE_APPLICATION_ID`, `VONAGE_PRIVATE_KEY` (path). Values are never written here.
+Ported with `recipe-token-server.md`.
+- Current: <file:line, env vars by name, auth in front of it or not, Twilio `ttl`, `VideoGrant` room restriction or not>
+- Replacement: Vonage token endpoint from `recipe-token-server.md` (or `assets/token-endpoint.js` when the app has login), behind the app's auth
+- Identity: <where the authenticated user comes from; never from the request body> → token `data`
+- Role: <`publisher` for everyone (Twilio behavior) | per user type>
+- Expiry: <`expireTime` = now + <seconds>, at most 24 h>
+- Session options: <`createSession({})` (routed) | mediaMode / archiveMode / location, with the decision that set them>
+- Room name → sessionId storage: <in-memory for dev | DB/cache for prod with an atomic create-if-missing, or see D<n>>
+- New env vars: `VONAGE_APPLICATION_ID`, `VONAGE_PRIVATE_KEY` (path, or PEM contents in a secret store). Values are never written here. One Vonage Video Application per environment.
+- Config files to update: <env template, `.gitignore` (key file), `engines` / `.nvmrc` / Dockerfile Node.js version, CI, deploy config, README setup steps; file paths>
+- `twilio` package: <removed | kept for <non-Video use>>
 
 ## Open decisions
 One entry per `decide` and unmapped hit, plus any other choice the user has to make (for example sessionId storage). For a mapping row, the default is always to not port it. The plan cannot be approved while an Answer is empty.

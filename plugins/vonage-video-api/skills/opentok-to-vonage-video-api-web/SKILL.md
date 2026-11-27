@@ -42,7 +42,7 @@ The client SDK, sessions, events and lifecycle are the same on both platforms, s
 - Detected but not ported by default: OpenTok server SDKs in other languages and mobile client packages (`other-sdk`, a `decide` row). Their concepts follow the same mapping rows.
 - Out of scope: the account move itself (the user does it in the Vonage Dashboard, or through Vonage support), deleting the OpenTok project, and copying archives.
 
-Prerequisites: a Vonage Application with the Video capability per environment (`vonage-video-api-account-setup`). The agent needs only the Application ID and the private key path, never the key contents.
+Prerequisites: a Vonage Video Application with the Video capability per environment (`vonage-video-api-account-setup`). The agent needs only the Application ID and the private key path, never the key contents.
 
 Last verified with `opentok@2.24.2`, `@vonage/video@1.32.1`, `@opentok/client@2.36.0`, `@vonage/client-sdk-video@2.36.0`. Update this line and `references/mapping.md` together when re-verifying.
 

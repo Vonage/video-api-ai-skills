@@ -67,7 +67,7 @@ platform when the task touches no credentials or server code.
 
 Before any client can join a session:
 
-1. A project identifier: a Vonage Application with the Video capability enabled (Application
+1. A project identifier: a Vonage Video Application with the Video capability enabled (Application
    ID), or an existing OpenTok project (API key). If the user has no account or application
    yet, follow the `vonage-video-api-account-setup` skill. For OpenTok credentials, follow
    `opentok-credentials`.

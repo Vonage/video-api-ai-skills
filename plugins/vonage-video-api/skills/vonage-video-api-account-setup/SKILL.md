@@ -178,11 +178,11 @@ restart servers.
 Accounts created on the older Video API portal (`tokbox.com/account`) use projects with an API
 key and secret. New accounts can only be created in the Vonage Dashboard.
 
-If the project already runs on OpenTok credentials, **do not set up a Vonage application for it**
+If the project already runs on OpenTok credentials, **do not set up a Vonage Video Application for it**
 unless the user asks to move. Keep it on OpenTok and follow `opentok-credentials`. The other
 skills in this repo work on both platforms.
 
-If the user wants to move to Vonage Video, create a Vonage application per environment as in the
+If the user wants to move to Vonage Video, create a Vonage Video Application per environment as in the
 quickstarts above, then follow `opentok-to-vonage-video-api-web`. Moving the account itself to the
 Vonage Dashboard goes through Vonage support.
 
@@ -196,7 +196,7 @@ Vonage Dashboard goes through Vonage support.
   redirecting stdout.
 - **Using a Vonage account's API key and secret to generate Video tokens.** On a Vonage
   account, tokens are signed with the application's private key.
-- **Creating a Vonage application for a project that runs on OpenTok** when the user asked for
+- **Creating a Vonage Video Application for a project that runs on OpenTok** when the user asked for
   something else. Keep it on OpenTok (`opentok-credentials`).
 - **Shipping Playground sessions or tokens.** The Playground is for testing. Production tokens
   come from your own server.

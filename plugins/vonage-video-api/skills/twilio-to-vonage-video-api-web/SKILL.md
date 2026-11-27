@@ -37,18 +37,19 @@ Ask first if the target repo or the part of it in scope (for example one app in 
 - Twilio REST calls inside the in-scope app (Rooms, Recordings, Compositions, status callbacks) are the `rest-api` decision, not out of scope.
 - Target Vonage Video with Application ID + private key auth, not legacy OpenTok API key/secret projects.
 
-Prerequisites: Node.js 18+ for the scanner; for the token endpoint, the Node.js version required by `@vonage/video` (`npm view @vonage/video engines`, 22+ as of 1.31.1); a Vonage Application with the Video capability. The agent needs only the Application ID and the private key path, never the key contents.
+Prerequisites: Node.js 18+ for the scanner; for the token endpoint, the Node.js version required by `@vonage/video` (`npm view @vonage/video engines`, 22+ as of 1.32.1); a Vonage Video Application with the Video capability. The agent needs only the Application ID and the private key path, never the key contents.
 
-Last verified with `twilio-video@2.36.1`, `@vonage/client-sdk-video@2.35.3`, `@vonage/video@1.31.1`. Update this line and `references/mapping.md` together when re-verifying.
+Last verified with `twilio-video@2.36.1`, `@vonage/client-sdk-video@2.35.3`, `@vonage/video@1.32.1`. Update this line and `references/mapping.md` together when re-verifying.
 
 ## Files
 
 - `scripts/detect.mjs`: read-only Twilio usage scanner that prints a JSON inventory (Detect).
+- `scripts/check-token.mjs`: read-only check of the migrated token endpoint's response and token claims; never prints the token (Apply, Report).
 - `references/architecture.md`: where the two SDKs' designs differ (session lifecycle, media routing, reconnection ownership, diagnostics, network setups), and why a line-by-line port fails (Analyze, Plan).
 - `references/mapping.md`: Twilio → Vonage mapping. Every row has an ID and a status (`direct`, `recipe`, `decide`, `none`) that says what to do with a match.
 - `references/plan-template.md`: the migration plan (Plan).
 - `references/report-template.md`: the migration report and onboarding checklist (Report).
-- `references/recipe-<name>.md`: before/after porting instructions, one per recipe named in `mapping.md` (Apply). Each is a worked example on Twilio's `video-quickstart-js` sample; see Apply for how to use them on other apps.
+- `references/recipe-<name>.md`: before/after porting instructions, one per recipe named in `mapping.md` (Apply). `recipe-token-server.md` covers the server: credentials, session creation, token generation, and env and config changes. Each is a worked example on Twilio's `video-quickstart-js` sample; see Apply for how to use them on other apps.
 - `assets/client.js`, `assets/token-endpoint.js`: Vonage client and token endpoint templates (Apply).
 
 ## Rules
@@ -128,10 +129,10 @@ Before changing anything, check the plan, even if you wrote it moments ago:
    - Only `head` differs (for example, the user committed the plan file): the Twilio code is unchanged. Continue, and note the new HEAD in the report.
    - Both match: continue.
 
-Port in the plan's Order of changes, which follows the steps below. For each Files to change row with a recipe, read `references/recipe-<name>.md` first and apply the recipes it lists under Depends on before it. `connect-disconnect` comes first, then `publish-unpublish` and `subscribe`; with those three applied, the app makes a two-browser call, so check that before porting the rest. If a recipe file does not exist yet, port from the `mapping.md` row and the Vonage reference, and say so in the report.
+Port in the plan's Order of changes, which follows the steps below. For each Files to change row with a recipe, read `references/recipe-<name>.md` first and apply the recipes it lists under Depends on before it. `token-server` comes first (check it with `scripts/check-token.mjs` before touching the client), then `connect-disconnect`, then `publish-unpublish` and `subscribe`; with those three applied, the app makes a two-browser call, so check that before porting the rest. If a recipe file does not exist yet, port from the `mapping.md` row and the Vonage reference, and say so in the report.
 
 1. Dependencies: remove `twilio-video` (and `twilio` if it only issues Video tokens), and add the Vonage packages at the exact versions in the plan. CDN apps: replace the Twilio `<script>` with `https://video.standard.vonage.com/v2/js/opentok.min.js` and use the global `OT`.
-2. Token endpoint (`token`): replace `AccessToken`/`VideoGrant` with `assets/token-endpoint.js`. The client sends the room name and reads `{ applicationId, sessionId, token, identity }`.
+2. Token endpoint (`token`): follow `references/recipe-token-server.md`. Replace `AccessToken`/`VideoGrant` with `createSession()` per room name and `generateClientToken()` (from `assets/token-endpoint.js` when the app has login), check the credentials at startup, and update the env template, `.gitignore`, Node.js version, CI, deploy config, and README setup steps. The client sends the room name and reads `{ applicationId, sessionId, token, identity }`. Run `scripts/check-token.mjs` against the running endpoint when the user has set credentials.
 3. `is-supported` and `logger`.
 4. `connect` → `OT.initSession` + `session.connect` (wrap in a Promise if the caller awaits). Pass `{ sessionMigration: true }` to `OT.initSession` unless the plan's Vonage settings say otherwise.
 5. `local-tracks` → `OT.initPublisher` with mapped device IDs, resolution, and frame rate. Publish after connect.
@@ -158,7 +159,7 @@ Verify first:
 
 1. Install with the project's package manager and run its build, tests, and lint. Fix errors before continuing.
 2. Re-run the scanner. `importing` and `mixed` must be empty and no `import` hit may remain. A `token` hit on the `"twilio"` package is allowed only if the plan keeps it for non-Video use. Every other remaining hit must be branding, docs, an out-of-scope item from the plan, or Vonage code that kept a Twilio-style name (`localParticipant`, `isSupported`, `session.connect(token, ...)`, the `'/token` route and the request to it, `participant.sid` / `participant.identity` on the app's own participant records, Vonage options named like Twilio ones such as `preferredVideoCodecs`), or `.stop()` on a native `MediaStreamTrack` (n/a). The scanner skips comment lines, so `MIGRATION-GAP` comments do not show up.
-3. If the user has set Vonage credentials, open two tabs in the same room and confirm both see and hear each other. Otherwise report the live call as unverified.
+3. If the user has set Vonage credentials, run `node <skill-dir>/scripts/check-token.mjs <token-url> <params>` against the running server, then open two tabs in the same room and confirm both see and hear each other. Otherwise report the live call as unverified.
 
 Then fill in `references/report-template.md`, save it next to the plan (default `MIGRATION-REPORT.md`), and present it with the onboarding checklist.
 
@@ -170,7 +171,7 @@ A finished port is not a production-ready app. Close the report by recommending 
 - Vonage Video API Web SDK reference: https://vonage.github.io/video-docs/video-js-reference/latest/
 - Vonage Video API Web SDK overview and install: https://developer.vonage.com/en/video/client-sdks/web/overview
 - Vonage token creation: https://developer.vonage.com/en/video/guides/create-token
-- Vonage Node server SDK (`@vonage/video`): https://github.com/Vonage/vonage-node-sdk
+- Vonage Video API Node SDK (`@vonage/video`): https://github.com/Vonage/vonage-node-sdk
 - Vonage network connectivity requirements: https://api.support.vonage.com/hc/en-us/articles/11117874324508
 - Twilio Video JS API docs: https://sdk.twilio.com/js/video/latest/docs
 - Twilio → Vonage migration guides: https://developer.vonage.com/en/blog/migration-from-twilio-to-vonage-video-guides-for-web-ios-android
