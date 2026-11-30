@@ -1,0 +1,23 @@
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-connect-disconnect.md
+  s_b052e45e49e30a::t_e2a20c0464957d 232
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-device-switching.md
+  s_b052e45e49e30a::t_00323acac0f555 368
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-dominant-speaker.md
+  s_b052e45e49e30a::t_3a8d8d382c3d65 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5fcc6bb4de636e4e90fce8f83576a8e121c48e05",
+  "prompts": {},
+  "sessions": {
+    "s_b052e45e49e30a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5ddb788-1477-4f11-87e9-1b24e7f4aa21",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
