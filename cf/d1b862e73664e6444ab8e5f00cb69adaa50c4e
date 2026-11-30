@@ -1,0 +1,33 @@
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/mapping.md
+  s_b052e45e49e30a::t_00323acac0f555 94,109,113,126
+  s_b052e45e49e30a::t_b12b1acb65cdec 106
+  s_b052e45e49e30a::t_f2e82de600d1cc 111
+  s_b052e45e49e30a::t_d138378098b4a1 114
+  s_b052e45e49e30a::t_332e2ed74184d6 98,105
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/assets/token-endpoint.js
+  s_b052e45e49e30a::t_fb6376df63f7dd 13-14,16-18
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/plan-template.md
+  s_b052e45e49e30a::t_a93c6af8e59667 93
+  s_b052e45e49e30a::t_462cb3b029d812 55
+  s_b052e45e49e30a::t_f9fa262895b442 102
+  s_b052e45e49e30a::t_f31d0dddc66d97 87,90
+  s_b052e45e49e30a::t_332e2ed74184d6 82,89
+  s_b052e45e49e30a::t_4841237108caf6 76
+  s_b052e45e49e30a::t_8bc97d17ae9845 94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cfd1b862e73664e6444ab8e5f00cb69adaa50c4e",
+  "prompts": {},
+  "sessions": {
+    "s_b052e45e49e30a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5ddb788-1477-4f11-87e9-1b24e7f4aa21",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
