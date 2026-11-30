@@ -1,0 +1,22 @@
+plugins/vonage-video-api/skills/vonage-video-api/SKILL.md
+  s_b052e45e49e30a::t_874747ba02ce2e 273-276
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/scripts/detect.mjs
+  s_b052e45e49e30a::t_f96aa8dfaf7fab 99
+  s_b052e45e49e30a::t_47382639514d03 118-119,126-127,135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "747b42d019ad8a78883659ce2210674ff4caba01",
+  "prompts": {},
+  "sessions": {
+    "s_b052e45e49e30a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5ddb788-1477-4f11-87e9-1b24e7f4aa21",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
