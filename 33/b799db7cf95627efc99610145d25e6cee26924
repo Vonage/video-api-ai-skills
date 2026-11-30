@@ -1,0 +1,21 @@
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/mapping.md
+  s_99ac19777ce23f::t_7ad7b3db87068e 109,113
+CHANGELOG.md
+  s_99ac19777ce23f::t_7ad7b3db87068e 61-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "33b799db7cf95627efc99610145d25e6cee26924",
+  "prompts": {},
+  "sessions": {
+    "s_99ac19777ce23f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f36844d-3954-4c19-bdc4-2839995ede04",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
