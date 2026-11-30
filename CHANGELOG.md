@@ -58,9 +58,10 @@ for what counts as a major, minor or patch change.
   typings do not have.
 
 - `twilio-to-vonage-video-api-web`: the `video-processors` and `noise-cancellation` rows now say where
-  filters work. Video filters are offered in Chromium-based browsers by default: Vonage documents
-  Firefox and Safari 26+ too, but on Safari 26 a switch between filters never settled, so those are a
-  separate choice. Noise suppression is Chromium-only. The rows also say to check
+  filters work. Video filters are offered in Chromium-based browsers only. Vonage documents Safari 26+,
+  but background effects are not supported in Safari yet (a switch between filters never settled
+  there), so Safari and iOS browsers never get them; Firefox is a separate choice. Noise suppression
+  is Chromium-only. The rows also say to check
   `OT.hasMediaProcessorSupport` once instead of in render code, and to let one filter change settle
   before starting the next.
 
