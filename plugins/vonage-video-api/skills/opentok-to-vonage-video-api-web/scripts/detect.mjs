@@ -98,13 +98,16 @@ const SKIP_FILES = new Set(['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lo
 const COMMENT = /^\s*(?:\/\/|\/\*|\*|<!--)/;
 const HASH_COMMENT = /^\s*#/;
 
+const STATUSES = new Set(['direct', 'decide', 'none']);
+
 // Reads ID → { status } from every table in mapping.md that has ID and Status columns.
 export function readMapping(path = MAPPING) {
   const mapping = {};
   let cols = null;
   for (const line of readFileSync(path, 'utf8').split('\n')) {
     if (!line.startsWith('|')) { cols = null; continue; }
-    const cells = line.split('|').slice(1, -1).map(c => c.trim().replace(/^`|`$/g, ''));
+    // Split on unescaped pipes only: a cell may contain `\|` (for example `on('a' \| 'b')`).
+    const cells = line.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim().replace(/^`|`$/g, ''));
     if (!cols) {
       cols = { id: cells.indexOf('ID'), status: cells.indexOf('Status') };
       if (cols.id < 0 || cols.status < 0) cols = { skip: true };
@@ -112,6 +115,7 @@ export function readMapping(path = MAPPING) {
       mapping[cells[cols.id]] = { status: cells[cols.status] };
     }
   }
+  for (const [id, { status }] of Object.entries(mapping)) if (!STATUSES.has(status)) throw new Error(`mapping.md row "${id}" has status "${status}"; expected one of ${[...STATUSES].join(', ')}`);
   for (const [ids] of RULES) for (const id of ids) if (!mapping[id]) throw new Error(`rule ID "${id}" is not in mapping.md`);
   return mapping;
 }
