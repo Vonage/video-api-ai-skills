@@ -1,0 +1,50 @@
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/scripts/detect.mjs
+  s_b052e45e49e30a::t_47382639514d03 101-102,109-110,118
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/SKILL.md
+  s_553e84668a4af4::t_f3412e55e49fdf 149
+  s_b052e45e49e30a::t_e50d2e6dddcf67 69
+  s_b052e45e49e30a::t_2ea5e12f23d0b0 173
+  s_b052e45e49e30a::t_756689ecd21811 183
+  s_b052e45e49e30a::t_9e6cfe0b8dd777 182
+  s_b052e45e49e30a::t_30847f385532dd 163
+  s_b052e45e49e30a::t_2553178ec9f9e4 124,133-135
+  s_b052e45e49e30a::t_813a1930aeaea4 67
+  s_553e84668a4af4::t_bee2aadb4cba34 51
+  s_b052e45e49e30a::t_943ca6ecfbcd7a 181
+  s_553e84668a4af4::t_f43d7c22e3234e 188
+  s_553e84668a4af4::t_c4d6b49a08fa5e 193
+  s_553e84668a4af4::t_16975786f9b570 185
+  s_b052e45e49e30a::t_250b299fdc1a1d 65
+  s_b052e45e49e30a::t_0761c79d94702d 66
+  s_553e84668a4af4::t_bdac040b0dc1c4 180
+  s_553e84668a4af4::t_7a931430730e0d 80
+  s_553e84668a4af4::t_d8cb5136295a2b 81
+  s_b052e45e49e30a::t_332e2ed74184d6 114
+  s_553e84668a4af4::t_d056a1a04cb431 187,189-191
+  s_b052e45e49e30a::t_7807ece469b5ee 123,125-132
+  s_553e84668a4af4::t_1b05f3343bac1b 186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "767d50e406701f5ff6db99fdda10ca60a7b763ef",
+  "prompts": {},
+  "sessions": {
+    "s_553e84668a4af4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "554f11cb-f23d-454f-9c1a-c8364a5e7b7d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
+    "s_b052e45e49e30a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5ddb788-1477-4f11-87e9-1b24e7f4aa21",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
