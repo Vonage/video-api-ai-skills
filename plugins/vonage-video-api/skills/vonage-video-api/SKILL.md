@@ -270,6 +270,10 @@ on the answer first.
   UI.
 - **Treating connection as synchronous** — publishing, subscribing, or ending the call before
   the connect callback has fired, which produces a race between connecting and leaving.
+- **Showing the call screen before the call exists** — switching to the in-call UI on the
+  connected event while the object that screen reads (session wrapper, local participant,
+  publisher) is only set later, after publishing. The screen renders with nothing behind it and
+  crashes. Switch screens from one state that is set only once that object exists.
 - **Treating disconnection as synchronous** — finishing teardown, or releasing the object
   that owns the delegate, on the line after the disconnect call rather than in the terminal
   callback. The callback then never runs and the UI is left showing a call that has ended.

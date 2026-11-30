@@ -96,6 +96,7 @@ const RULES = [
   ['bitrate-caps', opt('maxAudioBitrate|maxVideoBitrate') + String.raw`|\.setParameters\s*\(`],
   ['video-processors', String.raw`\.(?:add|remove)Processor\b|\b(?:add|remove)Processor\s*:|VideoProcessor|\b[A-Z]\w*BackgroundProcessor\b|\bprocessFrame\s*\(|\.processor\b|@twilio/video-processors`],
   ['noise-cancellation', opt('noiseCancellation\\w*') + String.raw`|\bnoiseCancellation\??\.\w+|@twilio/krisp`],
+  ['transcriptions', opt('receiveTranscriptions') + '|' + on('transcription')],
   ['stats', String.raw`\.getStats\s*\(|\b(?:local|remote)(?:Audio|Video)TrackStats\b`],
   ['error-codes', String.raw`\bTwilioError\b|\.code\s*===?\s*[25]\d{4}\b`],
   ['sdk-internals', String.raw`\b\w+\._signaling\b`],
@@ -114,13 +115,16 @@ const COMMENT = /^\s*(?:\/\/|\/\*|\*|<!--)/;
 // The title of a test (`it('should call track.stop', …)`) names APIs without using them: blank it before matching.
 const TEST_TITLE = /^(\s*(?:it|test|describe|context)(?:\.(?:only|skip|todo|concurrent))?\(\s*)(["'`])(?:\\.|(?!\2)[^\\])*\2/;
 
+const STATUSES = new Set(['direct', 'recipe', 'decide', 'none']);
+
 // Reads ID → { status, recipe } from every table in mapping.md that has ID and Status columns.
 export function readMapping(path = MAPPING) {
   const mapping = {};
   let cols = null;
   for (const line of readFileSync(path, 'utf8').split('\n')) {
     if (!line.startsWith('|')) { cols = null; continue; }
-    const cells = line.split('|').slice(1, -1).map(c => c.trim().replace(/^`|`$/g, ''));
+    // Split on unescaped pipes only: a cell may contain `\|` (for example `on('a' \| 'b')`).
+    const cells = line.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim().replace(/^`|`$/g, ''));
     if (!cols) {
       cols = { id: cells.indexOf('ID'), status: cells.indexOf('Status'), recipe: cells.indexOf('Recipe') };
       if (cols.id < 0 || cols.status < 0) cols = { skip: true };
@@ -128,6 +132,7 @@ export function readMapping(path = MAPPING) {
       mapping[cells[cols.id]] = { status: cells[cols.status], recipe: cells[cols.recipe] || null };
     }
   }
+  for (const [id, { status }] of Object.entries(mapping)) if (!STATUSES.has(status)) throw new Error(`mapping.md row "${id}" has status "${status}"; expected one of ${[...STATUSES].join(', ')}`);
   for (const [ids] of RULES) for (const id of ids) if (!mapping[id]) throw new Error(`rule ID "${id}" is not in mapping.md`);
   return mapping;
 }
