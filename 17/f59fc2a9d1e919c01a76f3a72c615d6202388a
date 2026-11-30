@@ -1,0 +1,22 @@
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/references/plan-template.md
+  s_b052e45e49e30a::t_ea28ca1a2d7db5 62
+  s_b052e45e49e30a::t_cb2c85a233d56b 57-61
+plugins/vonage-video-api/skills/opentok-to-vonage-video-api-web/SKILL.md
+  s_b052e45e49e30a::t_8fc5cd01d24596 103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "17f59fc2a9d1e919c01a76f3a72c615d6202388a",
+  "prompts": {},
+  "sessions": {
+    "s_b052e45e49e30a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5ddb788-1477-4f11-87e9-1b24e7f4aa21",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
