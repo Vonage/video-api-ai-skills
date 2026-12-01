@@ -1,0 +1,19 @@
+.agents/plugins/marketplace.json
+  s_67e6125ff1f142::t_bbdf07cf1469f5 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7c5b53115341e0e21c00f1d4b579538897c9d634",
+  "prompts": {},
+  "sessions": {
+    "s_67e6125ff1f142": {
+      "agent_id": {
+        "tool": "kiro",
+        "id": "sess_c8bbf929-101f-44e3-a69e-31746b9b3bb5",
+        "model": "auto"
+      },
+      "human_author": "Manuel Vera <manuel.veranieto@vonage.com>"
+    }
+  }
+}
