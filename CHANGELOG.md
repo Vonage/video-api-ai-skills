@@ -97,6 +97,3 @@ First versioned release of the `vonage-video-api` plugin.
   production workflow skills.
 - `twilio-to-vonage-video-api-web`, `opentok-to-vonage-video-api-web`: platform migration workflow
   skills.
-
-[Unreleased]: https://github.com/Vonage/video-api-ai-skills/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/Vonage/video-api-ai-skills/releases/tag/v1.0.0
