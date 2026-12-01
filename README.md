@@ -1,4 +1,4 @@
-# video-api-ai-skills
+# Vonage Video API AI skills
 
 Skills that improve the interaction with the Vonage Video API SDKs.
 
