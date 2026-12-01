@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - ".claude-plugin/**"
+      - ".agents/**"
       - "plugins/**"
       - "skills.sh.json"
       - "docs/**"
@@ -15,6 +16,7 @@ on:
     branches: [main]
     paths:
       - ".claude-plugin/**"
+      - ".agents/**"
       - "plugins/**"
       - "skills.sh.json"
       - "docs/**"
@@ -55,6 +57,30 @@ jobs:
             echo "::endgroup::"
           done
           exit $status
+
+      - name: Validate Codex marketplace
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const m = JSON.parse(fs.readFileSync(".agents/plugins/marketplace.json", "utf8"));
+            let ok = true;
+            const fail = (msg) => { console.log(`::error file=.agents/plugins/marketplace.json::${msg}`); ok = false; };
+            if (!m.name) fail("marketplace is missing a name");
+            for (const p of m.plugins || []) {
+              const dir = p.source && p.source.path;
+              if (!dir || !dir.startsWith("./")) { fail(`${p.name}: source.path must start with ./`); continue; }
+              if (!p.policy || !p.policy.installation || !p.policy.authentication || !p.category)
+                fail(`${p.name}: needs policy.installation, policy.authentication and category`);
+              const manifest = path.join(dir, ".codex-plugin", "plugin.json");
+              if (!fs.existsSync(manifest)) { fail(`${p.name}: ${manifest} not found`); continue; }
+              const pj = JSON.parse(fs.readFileSync(manifest, "utf8"));
+              if (pj.name !== p.name) fail(`${p.name}: ${manifest} has name ${pj.name}`);
+              if (!fs.existsSync(path.join(dir, pj.skills || "./skills/"))) fail(`${p.name}: skills path not found`);
+            }
+            if (!ok) process.exit(1);
+            console.log(`Checked ${(m.plugins || []).length} Codex plugin entries`);
+          '
 
       - name: Check skills
         run: |
@@ -111,6 +137,20 @@ jobs:
               status=1
             fi
             plugin_dir="$(dirname "$(dirname "$manifest")")"
+            codex_manifest="$plugin_dir/.codex-plugin/plugin.json"
+            if [ -f "$codex_manifest" ]; then
+              codex_version="$(node -p "require('./${codex_manifest}').version")"
+              codex_name="$(node -p "require('./${codex_manifest}').name")"
+              name="$(node -p "require('./${manifest}').name")"
+              if [ "$codex_version" != "$version" ]; then
+                echo "::error file=$codex_manifest::version '${codex_version}' must match ${manifest} version '${version}' (run scripts/set-version.sh ${version})"
+                status=1
+              fi
+              if [ "$codex_name" != "$name" ]; then
+                echo "::error file=$codex_manifest::name '${codex_name}' must match ${manifest} name '${name}'"
+                status=1
+              fi
+            fi
             for file in "$plugin_dir"/skills/*/SKILL.md; do
               skill_version="$(awk 'NR>1 && /^---$/ {exit} NR>1 && sub(/^  version:[[:space:]]*/, "") {gsub(/"/, ""); print; exit}' "$file")"
               if [ "$skill_version" != "$version" ]; then

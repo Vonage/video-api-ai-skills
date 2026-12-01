@@ -7,6 +7,14 @@ for what counts as a major, minor or patch change.
 
 ## [Unreleased]
 
+### Added
+
+- Codex plugin: `plugins/vonage-video-api/.codex-plugin/plugin.json` and a repo marketplace at
+  `.agents/plugins/marketplace.json`, so Codex can install the plugin with
+  `codex plugin marketplace add Vonage/video-api-ai-skills`. `scripts/set-version.sh` updates both
+  manifests, and CI checks that their name and version match and that the Codex marketplace entries
+  point at a valid plugin.
+
 ### Changed
 
 - `twilio-to-vonage-video-api-web`: the migration report now has Converted, Remaining work,
