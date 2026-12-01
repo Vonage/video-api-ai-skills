@@ -100,7 +100,7 @@ Fill in `references/plan-template.md`, keeping all of its sections. Ask the user
 
 ### 4. Approval
 
-Present the plan, ask the user to answer every Open decision and approve, then end your turn. If they approve with a decision unanswered, ask about it; do not fill in the default for them. On approval, set `Status: APPROVED` and write their answers and the date into the plan.
+Present the plan, ask the user to answer every Open decision and approve, then end your turn. In chat, show the Open decisions as one narrow table with the columns #, Question, Options and Default. The Default column names the option in words, so it does not depend on bold or color. Write "(recommended)" after the option you advise in the Options column, even when it is also the default, and never write "(default)" there. Keep each option to a few words; the reasons stay in the plan file. If they approve with a decision unanswered, ask about it; do not fill in the default for them. On approval, set `Status: APPROVED` and write their answers and the date into the plan.
 
 ### 5. Apply
 

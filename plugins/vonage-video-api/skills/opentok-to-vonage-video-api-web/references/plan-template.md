@@ -54,10 +54,12 @@ Steps follow Apply in `SKILL.md`. Leave out steps with no rows.
 ## Open decisions
 Standing decisions first, then one per `decide` hit.
 
-| # | ID | Question | Options | Default | Answer |
-|---|---|---|---|---|---|
-| D1 | history | Stored session IDs, archives, callback history | Start fresh; ask Vonage support what an account move carries over | Start fresh; keep the OpenTok project until archives are no longer needed | |
-| D2 | cutover | How traffic moves | All at once per environment; server-side switch per session | Per-session switch, default OpenTok, staged rollout | |
+| # | ID | Question | Options | Default | Recommended | Answer |
+|---|---|---|---|---|---|---|
+| D1 | history | Stored session IDs, archives, callback history | Start fresh; ask Vonage support what an account move carries over | Start fresh; keep the OpenTok project until archives are no longer needed | <option, with a reason of a few words> | |
+| D2 | cutover | How traffic moves | All at once per environment; server-side switch per session | Per-session switch, default OpenTok, staged rollout | <option, with a reason of a few words> | |
+
+Fill in Default and Recommended for every row, even when they are the same option. Do not tag options with "(default)" or "(recommended)" here. In chat, the table drops the ID, Recommended and Answer columns and writes "(recommended)" after the advised option instead (`SKILL.md`, Approval).
 
 ## Risks
 - <each `high` row, and anything the Rules flag: changed argument orders, enum values, callback payload fields>

@@ -4,7 +4,7 @@ Mapping IDs: `dominant-speaker`
 Depends on: `recipe-subscribe.md` (the `participants` map, the `streamCreated` / `streamDestroyed` handlers, `setActiveParticipant`), `recipe-publish-unpublish.md` (the local participant record)
 Source: [twilio/video-quickstart-js](https://github.com/twilio/video-quickstart-js) at `a6bb119`: `quickstart/src/index.js`, `quickstart/src/joinroom.js`. The Vonage detection logic and its thresholds come from [Vonage/vonage-video-react-app](https://github.com/Vonage/vonage-video-react-app) at `3d5e00ad` (`develop`): `frontend/src/utils/ActiveSpeakerTracker/activeSpeakerTracker.ts`, `frontend/src/utils/movingAverageAudioLevelTracker.ts`.
 
-`dominant-speaker` is a `decide` row. Apply this recipe only when the user answered "Port" for it under Open decisions. Otherwise remove the Twilio code, leave `// MIGRATION-GAP(dominant-speaker)`, and show the local participant on the main stage.
+`dominant-speaker` is a `decide` row whose default is to port it (`mapping.md`). Apply this recipe when the user answered "Port", or took the default, for it under Open decisions. Otherwise remove the Twilio code, leave `// MIGRATION-GAP(dominant-speaker)`, and show the local participant on the main stage.
 
 Twilio's media server picks the dominant speaker and sends it to every client. Vonage has no such event. Each Subscriber reports its audio level, and the app picks the speaker. This recipe adds a small detector that does that, then connects it to the main stage the way `dominantSpeakerChanged` was.
 

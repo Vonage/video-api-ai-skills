@@ -146,8 +146,11 @@ Twilio creates a Room the first time someone connects with a new name. Vonage ha
 
 ```js
 // Twilio creates a Room by name on first connect; Vonage needs a sessionId per room.
-// Dev only: in memory. Use a shared store (DB/cache) when there is more than one server process.
+// Local development only: in memory. Production uses a shared store (see below).
 const sessions = new Map();
+if (process.env.NODE_ENV === 'production') {
+  console.warn('Room → sessionId map is in memory: rooms split on restart and across instances. Use a shared store.');
+}
 
 function sessionIdFor(roomName) {
   if (!sessions.has(roomName)) {
@@ -172,12 +175,23 @@ Storing the Promise, not the resolved ID, makes two simultaneous first joins sha
 |---|---|---|
 | Room type `group` (the default) or `group-small` | `mediaMode: MediaMode.ROUTED` | Routed |
 | Room type `peer-to-peer` / `go` | `mediaMode: MediaMode.RELAYED`. Relayed sessions cannot be archived and suit two participants. | |
-| `recordParticipantsOnConnect` (REST room create) or recording rules | `archiveMode: ArchiveMode.ALWAYS` (routed sessions only). Part of the `rest-api` decision. | `manual` |
+| `recordParticipantsOnConnect: true` (REST room create): every room recorded from the start | `archiveMode: ArchiveMode.ALWAYS` (routed sessions only). It records and bills every session, so use it only when the Twilio app did the same. Part of the `rest-api` decision. | `manual` |
+| Recording rules switched on from the app (a Start/Stop Recording control) | Keep `manual` and start and stop archives from the app's own endpoints when the user presses the control (`mapping.md`, `rest-api`). | `manual` |
 | `region` connect option or a media region | `location: '<IPv4 address>'`, a hint for where the session is hosted. Part of the `connect-region` decision. | Chosen from the first client to connect |
 
 Keep `createSession({})` unless the plan says otherwise. Sessions never expire and cannot be deleted, so a stored `sessionId` stays valid; the plan decides whether a room name keeps its session for good (like the example) or gets a new one per meeting (store it with the meeting record).
 
-In production, the map goes into the app's database or cache, and the "create if missing" step must be atomic there (an insert with a unique constraint on the room name, or a cache `SET NX`), otherwise two server processes can each create a session for the same room.
+#### Where the map lives
+
+The in-memory map is for local development only. It is lost on every restart and deploy, and each server instance has its own: after a restart, or on a second instance, the same room name gets a new `sessionId`, and people "in the same room" are in different sessions and never see each other. Pinning the deploy to one instance does not fix this, because restarts and deploys still split rooms that are in progress.
+
+In production the map goes into a store every server instance shares: the app's database or cache, or one added for this. The "create if missing" step must be atomic there (an insert with a unique constraint on the room name, a transaction, or a cache `SET NX`), otherwise two instances can each create a session for the same room. Keep the stored-Promise trick in front of it so one instance does not call `createSession()` twice.
+
+During Plan, find what the app already has (a database client, an ORM, Redis, Firestore or another store in its dependencies or config) and read its deploy config (`app.yaml`, `Dockerfile`, Kubernetes manifests, `Procfile`, serverless config, PM2 cluster mode) to see whether it runs more than one instance. Fill in the plan's storage decision from that:
+
+- The app has a store: recommend it, and name it.
+- It has none: recommend adding one, and name the smallest option for its hosting.
+- In-memory is an option only labelled "local development only". If the user picks it, keep the startup warning above, list the store under the report's Remaining work as a production blocker, and say so under Risks.
 
 ### 4. Token generation
 
@@ -262,7 +276,7 @@ Everywhere else the server's config lives:
 | CI (`.travis.yml`, `appveyor.yml`, `.github/workflows/*`) | Node.js version at or above `@vonage/video`'s `engines` (the example builds on 6 and 7, which cannot run it). Secret names: `TWILIO_*` → `VONAGE_*`. |
 | `Dockerfile`, `.nvmrc`, `engines`, `volta` | The same Node.js version. Do not `COPY` the key file into the image; mount it or pass it as a secret. |
 | Deploy config and secret stores (Heroku, Render, Vercel, Fly, Kubernetes, Helm, Terraform) | Add `VONAGE_APPLICATION_ID` and `VONAGE_PRIVATE_KEY` per environment, each with that environment's application. Where only single-line values are allowed, store the PEM with `\n` escapes (the startup check converts them) or mount it as a file and pass the path. Remove `TWILIO_*` only after cutover, by the user. |
-| README setup steps | Replace the Account SID / API Key SID / API Key Secret instructions with: create a Vonage Video Application with Video enabled, download its private key into the project as `private.key` (git-ignored), copy `.env.template` to `.env`, set the Application ID. Branding and docs beyond setup are left for the report. |
+| README setup steps | Replace the Account SID / API Key SID / API Key Secret instructions with: create a Vonage Video Application with Video enabled, download its private key into the project as `private.key` (git-ignored), copy `.env.template` to `.env`, set the Application ID. Branding and docs beyond setup are left for the report, except Twilio branding, which Apply step 11 of `SKILL.md` changes to Vonage. |
 | Content Security Policy set by the server | Client-side change, listed in the report's onboarding checklist. |
 
 ## Variants
@@ -285,7 +299,8 @@ Everywhere else the server's config lives:
 ## Pitfalls
 
 - **Creating a session per token request.** Each caller gets their own session, and nobody sees anyone else. Reuse the `sessionId` for the room name.
-- **In-memory room map in production.** A restart or a second server process creates a new session for a room people are already in, and the room splits in two. Record the storage choice under Token server in the plan.
+- **In-memory room map in production.** A restart, a deploy, or a second server process creates a new session for a room people are already in, and the room splits in two. Capping the deploy at one instance does not help with restarts. Use a shared store ("Where the map lives") and record the choice under Token server in the plan.
+- **Starting billed features in the token route.** Enabling live captions, starting an archive, or starting a broadcast on the first token for a session bills every session for every call, whether anyone uses the feature or not, and a failing call to the Vonage API then delays or breaks every join. Give each feature its own endpoint behind the same auth, call it only when a user turns the feature on, stop it when the last user turns it off, and keep `/token` to creating the session and the token.
 - **`expireTime` as a duration.** `expireTime: MAX_ALLOWED_SESSION_DURATION` (no `Date.now()`) is a time in 1970. `@vonage/video` silently replaces an expiry in the past with 15 minutes from now, so the token works in testing and joins fail once a token fetched in advance is 15 minutes old. `check-token.mjs` flags it.
 - **Expiry over 24 hours.** `@vonage/video` does not cap `expireTime`, but Vonage allows at most 24 hours. Twilio apps with `ttl: 86400` port to exactly 24 hours, not more.
 - **Wrong key path.** It is used as the key contents and fails only on the first token, with an RS256 error. Check it at startup, as above.

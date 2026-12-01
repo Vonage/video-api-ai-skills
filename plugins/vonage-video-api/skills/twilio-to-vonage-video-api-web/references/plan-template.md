@@ -52,7 +52,7 @@ Steps follow Apply in `SKILL.md`. Leave out steps with no rows.
 8. Publisher controls: <rows>
 9. Disconnect: <rows>
 10. Open decisions and `none` rows: <rows>
-11. Remaining Twilio strings that affect behavior: <rows>
+11. Remaining Twilio strings that affect behavior, and Twilio branding changed to Vonage (page title, `manifest.json`, product names and logos in the UI): <rows>
 
 ## Vonage settings
 Settings with no Twilio equivalent. The scanner cannot find them, so decide them here.
@@ -73,20 +73,24 @@ Ported with `recipe-token-server.md`.
 - Role: <`publisher` for everyone (Twilio behavior) | per user type>
 - Expiry: <`expireTime` = now + <seconds>, at most 24 h>
 - Session options: <`createSession({})` (routed) | mediaMode / archiveMode / location, with the decision that set them>
-- Room name → sessionId storage: <in-memory for dev | DB/cache for prod with an atomic create-if-missing, or see D<n>>
+- Room name → sessionId storage: <shared store named here, with an atomic create-if-missing | see D<n>>. Deploy runs <one instance | several instances: file and setting>. In-memory is local development only (`recipe-token-server.md`, "Where the map lives").
 - New env vars: `VONAGE_APPLICATION_ID`, `VONAGE_PRIVATE_KEY` (path, or PEM contents in a secret store). Values are never written here. One Vonage Video Application per environment.
 - Config files to update: <env template, `.gitignore` (key file), `engines` / `.nvmrc` / Dockerfile Node.js version, CI, deploy config, README setup steps; file paths>
 - `twilio` package: <removed | kept for <non-Video use>>
 
 ## Open decisions
-One entry per `decide` and unmapped hit, plus any other choice the user has to make (for example sessionId storage). For a mapping row, the default is always to not port it. The plan cannot be approved while an Answer is empty.
+One entry per `decide` and unmapped hit, plus any other choice the user has to make (for example sessionId storage). For a mapping row, the default is to not port it, unless the row says **Default: port** in `mapping.md` (`dominant-speaker`). Unmapped hits always default to not porting. The plan cannot be approved while an Answer is empty.
 
 ### D1: dominant-speaker (src/room.js:120)
 Question: Keep the active-speaker highlight?
 - A: Port with `recipe-dominant-speaker.md`. Each client computes the active speaker from `audioLevelUpdated` on each subscriber, so participants can briefly disagree.
-- B (default): Don't port. Remove it, leave `MIGRATION-GAP(dominant-speaker)`, and show the local participant on the main stage.
+- B: Don't port. Remove it, leave `MIGRATION-GAP(dominant-speaker)`, and show the local participant on the main stage.
 
+Default: A (port; `mapping.md` marks `dominant-speaker` **Default: port**)
+Recommended: A (port), because the main stage follows the speaker today and users will notice it stop
 Answer:
+
+Every decision has the Default and Recommended lines, each with the letter and its meaning, even when they name the same option. Do not tag options with "(default)" or "(recommended)" here; the two lines say it. In chat, present the decisions as the table in `SKILL.md` (Approval), where "(recommended)" goes after the option and the reason stays in this file.
 
 ## Risks
 - <behavior differences, UI changes, browser support, CSP/firewall, credentials>
@@ -95,6 +99,7 @@ Answer:
 
 ## Verification plan
 - Build / test / lint: <commands from the project>
+- Join smoke test: <test file to add and the runner that runs it; the component it renders (the one that switches from pre-join to the call screen)>
 - Re-scan: no `importing` files left. Hits allowed to remain: <list them in advance, each with its reason>
 - Two-browser call: <possible with Vonage credentials | will be reported as unverified>
 

@@ -37,6 +37,26 @@ Summary and scope, Dependencies (removals and exact versions to add), Vonage set
 mapping ID, recipe, risk), Order of changes, Token server, Open decisions (options and a default for
 each), Risks, Verification plan, Out of scope, Approval.
 
+### Twilio report template sections
+
+The `twilio-to-vonage-video-api-web` report is written at the end of every full run, even if
+verification fails. Apply notes the diff base before its first change. The report has a header with that
+base and the commands that reproduce the diff, then:
+
+- **Converted**: each plan row the diff completes, decisions applied, other files in the diff, deviations,
+  verification results.
+- **Remaining work**: everything still to do (skipped rows, failed or unverified checks, out-of-scope
+  items, the user's own steps), each with an owner and a size, plus the before-production checklist.
+- **Architectural differences**: one row per design difference between the platforms, with where it shows
+  in the app or `does not apply`.
+- **Unsupported features**: one row per `MIGRATION-GAP(<id>)` comment, plus features ported with different
+  semantics.
+- **Effort estimate**: the plan's estimate against this run's diff, and the remaining work by size.
+
+The report describes the diff, not the agent's memory of the run, so a reviewer can check it by hand: every
+file in the diff is listed, every plan row is either converted or remaining, and the unsupported features
+match the `MIGRATION-GAP` comments one to one.
+
 ## Layout
 
 ```

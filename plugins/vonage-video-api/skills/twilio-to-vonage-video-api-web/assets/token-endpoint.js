@@ -10,8 +10,12 @@ const video = new Video({
 });
 
 // Twilio creates rooms by name on connect; Vonage needs a sessionId per room.
-// Dev only: use a shared store (DB/cache) in production.
+// Local development only: an in-memory map is lost on restart and not shared between instances, so rooms
+// split. Production stores it in a shared DB/cache with an atomic create-if-missing (recipe-token-server.md).
 const sessions = new Map();
+if (process.env.NODE_ENV === 'production') {
+  console.warn('Room → sessionId map is in memory: rooms split on restart and across instances. Use a shared store.');
+}
 function sessionIdFor(roomName) {
   if (!sessions.has(roomName)) {
     const sessionId = video.createSession({}).then(s => s.sessionId);

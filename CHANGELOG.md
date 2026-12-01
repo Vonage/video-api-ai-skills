@@ -7,6 +7,78 @@ for what counts as a major, minor or patch change.
 
 ## [Unreleased]
 
+### Changed
+
+- `twilio-to-vonage-video-api-web`: the migration report now has Converted, Remaining work,
+  Architectural differences, Unsupported features and Effort estimate sections. Every full run ends
+  with the report, even if verification fails. Apply notes the diff base before its first change, and
+  the report is written from that diff and lists the commands to check it against.
+- `twilio-to-vonage-video-api-web`: verification now includes a join smoke test. With the SDK mocked,
+  it renders the app's top-level component through a join, with events in the SDK's real order, and
+  then a leave and rejoin. It needs no Vonage credentials. The plan and report templates have a line
+  for it, and the approval message tells the user it will run.
+- `twilio-to-vonage-video-api-web`, `opentok-to-vonage-video-api-web`: Open decisions are shown in chat
+  as a narrow table with a Default column that names the option in words, instead of a "(default)"
+  tag inside the options. The advised option is marked "(recommended)", and the plan file records the
+  default, the recommendation and its reason for every decision.
+- `twilio-to-vonage-video-api-web`: `dominant-speaker` now defaults to porting with its recipe, so
+  "defaults for the rest" keeps the main stage following the speaker. A mapping row marks this with
+  **Default: port**; every other `decide` row and all unmapped hits still default to not porting.
+- `twilio-to-vonage-video-api-web`: the room name → `sessionId` map must live in a shared store with
+  an atomic create-if-missing. In-memory is offered only as "local development only", logs a warning
+  in production, and is reported as a production blocker. The plan checks the app's existing store
+  and its deploy config.
+- `twilio-to-vonage-video-api-web`: live captions, archives and broadcasts start only from a user
+  action through their own endpoint, never from the token route, and joining never waits for them.
+- `twilio-to-vonage-video-api-web`: the `rest-api` row now covers recording. The app's Start/Stop
+  Recording control stays the only trigger for `startArchive` / `stopArchive`, and every client shows
+  the state from `archiveStarted` / `archiveStopped`. `archiveMode: ALWAYS` is used only when the
+  Twilio app recorded every room (`recordParticipantsOnConnect`), and the plan notes that it bills
+  every session. Recording rules started from the app no longer map to `ALWAYS`.
+
+### Added
+
+- `twilio-to-vonage-video-api-web`: `transcriptions` mapping row and scanner rule for Twilio
+  Real-Time Transcriptions (`receiveTranscriptions`, the `transcription` event), mapped to Vonage
+  Live Captions. A captions button in the call controls starts them: the app's existing show/hide
+  button becomes the trigger, or one is added. They stop when no participant has them on, and
+  `maxDuration` is set to the expected call length.
+
+### Fixed
+
+- `twilio-to-vonage-video-api-web`, `vonage-video-api`: a rule and a pitfall against showing the call
+  screen before the call record exists. `sessionConnected` fires before `session.connect` and
+  `session.publish` resolve, so a call screen switched on it can read a null room and crash on every
+  join.
+
+- `twilio-to-vonage-video-api-web`: the `network-quality` row now says what the events carry. Publisher
+  `networkConditionChanged` has no level (its `reason` is always `'networkConditionChanged'`), so the
+  local level comes from `publisher.getStats()` → `mediaLink.transport.networkCondition`; remote levels
+  come from `qualityScoreChanged`. Apply also forbids casting SDK events to `any` to read a field the
+  typings do not have.
+
+- `twilio-to-vonage-video-api-web`: the `video-processors` and `noise-cancellation` rows now say where
+  filters work. Video filters are offered in Chromium-based browsers only. Vonage documents Safari 26+,
+  but background effects are not supported in Safari yet (a switch between filters never settled
+  there), so Safari and iOS browsers never get them; Firefox is a separate choice. Noise suppression
+  is Chromium-only. The rows also say to check
+  `OT.hasMediaProcessorSupport` once instead of in render code, and to let one filter change settle
+  before starting the next.
+
+- `twilio-to-vonage-video-api-web`: `applyVideoFilter`, `clearVideoFilter` and `publishVideo(true)`
+  replace the Publisher's video track, like a device switch. The rendering pattern and the
+  "Rendering the old track" pitfall now cover them: a self-view built from a copied track showed the
+  unfiltered camera while other participants saw the filter. They also say to set `srcObject` again
+  on extra elements, without clearing it in between.
+
+- `twilio-to-vonage-video-api-web`: Apply still leaves branding and docs for the report, but changes
+  Twilio branding (page title, `manifest.json`, product names and logos in the UI) to Vonage. License
+  and copyright notices stay as they are.
+
+- `twilio-to-vonage-video-api-web`, `opentok-to-vonage-video-api-web`: `scripts/detect.mjs` no longer
+  splits mapping rows on an escaped `\|` inside a cell, which gave the `local-track-published` row a
+  wrong status. The scanner now stops with an error if a mapping row has an unknown status.
+
 ## [1.0.0] - 2026-11-26
 
 First versioned release of the `vonage-video-api` plugin.
