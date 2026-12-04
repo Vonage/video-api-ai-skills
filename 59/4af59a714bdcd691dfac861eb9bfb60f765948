@@ -1,0 +1,23 @@
+plugins/vonage-video-api/skills/vonage-video-api-archiving/SKILL.md
+  s_31be771ca8674f::t_b5f55aa7106e38 1-250
+plugins/vonage-video-api/skills/vonage-video-api-post-call-transcription/SKILL.md
+  s_31be771ca8674f::t_7071e3f26cbd81 1-174
+README.md
+  s_31be771ca8674f::t_a324c18a5fb615 65-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "594af59a714bdcd691dfac861eb9bfb60f765948",
+  "prompts": {},
+  "sessions": {
+    "s_31be771ca8674f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aae6aafc-3c21-4cc5-908d-279639932ac2",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
