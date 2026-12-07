@@ -56,6 +56,10 @@ your server.
 
 If only the transcript is wanted, the individual-stream archive can be audio-only.
 
+When two archives are started together, treat them as one recording for the user: if one start
+fails, stop the other and report the failure, stop both from the same control, and keep the
+recording indicator on until both have stopped.
+
 ## Transcription Has Its Own Status
 
 The archive's status and the transcription's status are separate. The transcription status sits
@@ -164,6 +168,10 @@ summary option before building one.
   transcript.
 - **Replacing the composed recording with an individual-stream one** to get a transcript, and
   losing the watchable file. Run both.
+- **Turning transcription on for every archive** when only some calls need it. It is billed per
+  minute, so keep the condition the product had.
+- **Calling it done after mocked tests only.** Report it as unverified until one real transcript
+  has arrived and its speakers were matched to the right people.
 
 ## Gotchas
 
