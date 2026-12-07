@@ -1,0 +1,14 @@
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/scripts/detect.mjs
+  h_4202290f411bdc 17,36-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c0568ceb1ab7c2dc0e467aac917bb78eaffd3a97",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
