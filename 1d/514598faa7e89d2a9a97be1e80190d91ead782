@@ -1,0 +1,16 @@
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-token-server.md
+  h_4202290f411bdc 15,178-179,205
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/report-template.md
+  h_4202290f411bdc 71-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1d514598faa7e89d2a9a97be1e80190d91ead782",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
