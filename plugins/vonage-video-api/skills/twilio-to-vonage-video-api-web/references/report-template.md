@@ -68,7 +68,9 @@ Owner is `agent` (the agent can do it once the user unblocks it) or `user`. Size
 - [ ] VONAGE_APPLICATION_ID and VONAGE_PRIVATE_KEY set per environment
 - [ ] Session strategy: room name → sessionId store, routed vs relayed, location
 - [ ] Token policy: role per user type, TTL (max 24 h), refresh before reconnects, `/token` behind app auth
-- [ ] `rest-api` replacements if used: application callbacks for status callbacks, archiving for recordings/compositions
+- [ ] `rest-api` replacements if used: application callbacks for status callbacks
+- [ ] `recording` if ported: archive status callback URL set on each environment's Vonage application; archive storage target configured (without one, files are kept for 72 hours); a real archive seen reaching `available` or `uploaded`; participants told they are recorded
+- [ ] `post-call-transcription` if ported: available in the project's region; language set; a real transcript received and matched to the right speakers
 - [ ] CSP and firewall allow the Vonage Video API SDK origin and media/signaling traffic; Twilio origins removed after cutover
 - [ ] Remaining `MIGRATION-GAP` items have owners
 - [ ] Pre-call network test run from customer networks (`@vonage/video-client-network-test` 5.x)

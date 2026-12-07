@@ -46,6 +46,33 @@ for what counts as a major, minor or patch change.
 
 ### Added
 
+- `vonage-video-api-archiving`: new skill for recording a session. It covers the routed-media
+  prerequisite, composed and individual-stream output, automatic and server-started archives, layout
+  selection, the archive lifecycle states, and completion by status webhook.
+- `vonage-video-api-post-call-transcription`: new skill for a transcript and optional AI summary made
+  from an individual-stream archive after the call: its own status, the result format, matching
+  channels to participants, and running it next to a watchable recording as a separate feature or as
+  part of one recording.
+- `twilio-to-vonage-video-api-web`: `recording` mapping row with `recipe-recording.md`. Twilio
+  Recordings, Recording Rules and Compositions port to Vonage archiving: start and stop endpoints behind
+  the app's auth, recording state from `archiveStarted` / `archiveStopped`, and the archive status
+  callback where the app handled recording callbacks. The recipe comes from a migration of Twilio's
+  React sample app: it tells a refused start apart (nobody connected, relayed session, already
+  recording), stops the archive from any server instance, and lists the callback URL and the storage
+  target as the user's steps. Recording hits move from `rest-api` to `recording`, and the scanner now
+  also finds `recordParticipantsOnConnect`, `room.isRecording` and the `recordingStarted` /
+  `recordingStopped` events.
+- `twilio-to-vonage-video-api-web`: `post-call-transcription` mapping row, scanner rule and
+  `recipe-post-call-transcription.md`, for apps that transcribe a recording after the call (Twilio
+  Conversational Intelligence or another speech-to-text service). The transcript is asked for when the
+  archive starts, on an individual-stream archive, next to a composed one when users also watch the
+  recording. Both start from the app's one record control, recording first, and a transcription that
+  cannot start leaves the recording running and tells the user. The Open decision also offers
+  transcription as its own control: archives named by kind, a start and stop route for each, and
+  client state and indicator per kind.
+- `twilio-to-vonage-video-api-web`: a rule that a ported recording is reported as unverified until a
+  real archive has reached `available` or `uploaded`, and Before production lines for recording and
+  post-call transcription in the report template.
 - `twilio-to-vonage-video-api-web`: `transcriptions` mapping row and scanner rule for Twilio
   Real-Time Transcriptions (`receiveTranscriptions`, the `transcription` event), mapped to Vonage
   Live Captions. A captions button in the call controls starts them: the app's existing show/hide

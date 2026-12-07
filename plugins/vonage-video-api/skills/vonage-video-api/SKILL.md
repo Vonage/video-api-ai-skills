@@ -328,6 +328,12 @@ on the answer first.
 - `vonage-video-api-reconnection` — how the SDK recovers from network drops and server rotation, and
   when the app may rejoin.
   `npx skills add Vonage/video-api-ai-skills --skill vonage-video-api-reconnection`
+- `vonage-video-api-archiving` — recording a session: routed media, composed or individual-stream
+  output, layouts, and the status webhook that reports when the file is ready.
+  `npx skills add Vonage/video-api-ai-skills --skill vonage-video-api-archiving`
+- `vonage-video-api-post-call-transcription` — a transcript and optional summary produced from an
+  archive after the call.
+  `npx skills add Vonage/video-api-ai-skills --skill vonage-video-api-post-call-transcription`
 - `vonage-video-api-go-live` — production readiness audit before launch or cutover.
   `npx skills add Vonage/video-api-ai-skills --skill vonage-video-api-go-live`
 - `vonage-video-api-diagnostics` — triaging failures and building a support bundle.
