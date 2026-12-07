@@ -14,7 +14,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const MAX_CODE = 220;
 const MAPPING = fileURLToPath(new URL('../references/mapping.md', import.meta.url));
 
@@ -33,7 +33,9 @@ const RULES = [
   ['import', String.raw`"twilio-video"\s*:|require\(\s*${Q}twilio-video${Q}\s*\)|from\s+${Q}(?:[^"\x27\x60]*/)?twilio-video${Q}|\b(?:jest|vi)\.(?:do)?[mM]ock\(\s*${Q}twilio-video${Q}|\bdeclare\s+module\s+${Q}twilio-video${Q}|import\(\s*${Q}twilio-video|\bTwilio\.Video\b|sdk\.twilio\.com|media\.twiliocdn\.com|twilio-video(\.min)?\.js`],
   ['other-package', String.raw`"@twilio(?:-labs)?/(?!video-processors|krisp)[\w-]+"\s*:|require\(\s*${Q}@twilio(?:-labs)?/(?!video-processors|krisp)|from\s+${Q}@twilio(?:-labs)?/(?!video-processors|krisp)`],
   ['token', String.raw`"twilio"\s*:|require\(\s*${Q}twilio${Q}\s*\)(?!\s*\()|\bfrom\s+${Q}twilio${Q}|\b(?:jest|vi)\.mock\(\s*${Q}twilio${Q}|\bAccessToken\b|\bVideoGrant\b|\btoJwt\s*\(|\.addGrant\s*\(|\btoken\.identity\s*=|\bTWILIO_[A-Z_]+\b|${Q}/token\b`],
-  ['rest-api', String.raw`require\(\s*${Q}twilio${Q}\s*\)\s*\(|new\s+Twilio\s*\(|recordingRules|\bcompositions?\b|statusCallback|\.video\.(?:v1\.)?(?:rooms|recordings|compositions|compositionHooks)`],
+  ['rest-api', String.raw`require\(\s*${Q}twilio${Q}\s*\)\s*\(|new\s+Twilio\s*\(|statusCallback|\.video\.(?:v1\.)?rooms\b`],
+  ['recording', String.raw`recordingRules|\brecordParticipantsOnConnect\b|\bcompositions?\b|\.video\.(?:v1\.)?(?:recordings|compositions|compositionHooks)|\.isRecording\b|` + on('recordingStarted|recordingStopped')],
+  ['post-call-transcription', String.raw`\.intelligence\.(?:v2\.)?(?:transcripts|services)\b`],
   ['twilio-url', String.raw`(?<!sdk\.)twilio\.com|(?<!media\.)twiliocdn\.com|twil\.io`],
 
   // Room and connection
