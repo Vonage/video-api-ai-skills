@@ -1,0 +1,14 @@
+plugins/vonage-video-api/skills/vonage-video-api-archiving/SKILL.md
+  h_4202290f411bdc 50-53,97-105,206-211,226-228,258-265,273-276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9c72441723280aa2f9712a21a116747a3a611cd9",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
