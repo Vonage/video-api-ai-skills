@@ -1,0 +1,14 @@
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/mapping.md
+  h_4202290f411bdc 111-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "75d2b5f29a37cae8f05cfd5f9e066c666cb6a0f9",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
