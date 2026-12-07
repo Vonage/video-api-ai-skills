@@ -1,0 +1,33 @@
+CHANGELOG.md
+  s_215cc71cb8720a::t_834c278102c869 45-47
+  s_215cc71cb8720a::t_4643843fa3b5a3 61
+  s_215cc71cb8720a::t_527de03a7c63c9 62-64
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-post-call-transcription.md
+  s_215cc71cb8720a::t_be85cc04f20ebd 93
+  s_215cc71cb8720a::t_3f55b1cd60c692 62,65-73,80-88,91-92
+  s_215cc71cb8720a::t_1076f9a2027d26 239-240
+  s_215cc71cb8720a::t_d7642de66163a1 251
+  s_215cc71cb8720a::t_b1e45a75844bba 138-222
+  s_215cc71cb8720a::t_eba23600549357 254
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/mapping.md
+  s_215cc71cb8720a::t_6a5d29d1041da8 113
+plugins/vonage-video-api/skills/vonage-video-api-post-call-transcription/SKILL.md
+  s_215cc71cb8720a::t_a59673322f45f6 69-70
+  s_215cc71cb8720a::t_4a60485fa70714 59-68,71-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7680f96404d4d792e802e125d7aa36d45e0e92d5",
+  "prompts": {},
+  "sessions": {
+    "s_215cc71cb8720a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "933c8032-b0d7-4cb6-b39e-15729e26d83b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
