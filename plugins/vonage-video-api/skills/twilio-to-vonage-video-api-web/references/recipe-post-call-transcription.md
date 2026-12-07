@@ -59,28 +59,38 @@ const archive = await video.startArchive(sessionId, {
 });
 ```
 
-An individual-stream archive is not playable as delivered. If the Twilio app also gave users a recording to watch, start two archives of the same session, each with its own `multiArchiveTag`:
+An individual-stream archive is not playable as delivered. If the Twilio app also gave users a recording to watch, start two archives of the same session, each with its own `multiArchiveTag`. In the Twilio app one recording gave both the file and the transcript, so keep its one record control and start both from it:
 
 ```js
-const [recording, transcribed] = await Promise.all([
-  video.startArchive(sessionId, {
-    name: roomName,
-    outputMode: ArchiveOutputMode.COMPOSED,
-    multiArchiveTag: 'recording'
-  }),
-  video.startArchive(sessionId, {
+// The recording first. If it fails, nothing is running and the route reports it as before.
+const recording = await video.startArchive(sessionId, {
+  name: roomName,
+  outputMode: ArchiveOutputMode.COMPOSED,
+  multiArchiveTag: 'recording'
+});
+let transcriptId = null;
+try {
+  const transcribed = await video.startArchive(sessionId, {
     name: `${roomName}-transcript`,
     outputMode: ArchiveOutputMode.INDIVIDUAL,
     hasVideo: false,
     hasTranscription: true,
     transcriptionProperties: { primaryLanguageCode: 'en-US', hasSummary: false },
     multiArchiveTag: 'transcript'
-  })
-]);
-await meetings.setArchives(roomName, { recordingId: recording.id, transcriptId: transcribed.id });
+  });
+  transcriptId = transcribed.id;
+} catch (error) {
+  // Keep recording. Transcription can fail to start every time (region, encrypted archive),
+  // and stopping the recording for it would make recording impossible.
+  console.error('Could not start transcription:', error.response && error.response.status, error.message);
+}
+await meetings.setArchives(roomName, { recordingId: recording.id, transcriptId });
+response.json({ archiveId: recording.id, status: recording.status, transcribed: transcriptId !== null });
 ```
 
-If one of the two starts fails, stop the other and report the failure, so the call is never half recorded. `/recording/stop` already stops every running archive of the session.
+When `transcribed` is false, tell the user that this call is recorded but will have no transcript. `/recording/stop` already stops every running archive of the session, and the indicator from `recipe-recording.md` stays on until both have stopped.
+
+If the user chose transcription as its own control in Open decisions, use "Variant: transcription as its own control" below instead of this block.
 
 ### 2. Keep who published each stream
 
@@ -125,6 +135,91 @@ app.post('/vonage/archive-status', async (request, response) => {
 
 The ZIP holds one JSON document: segments with text, a channel and timings, and channel metadata that gives the stream ID of each channel. Build what the app showed before (a readable transcript in time order) by mapping channel → stream ID → user with the record from step 2, and merge the channels of one user who republished. Read the field names from the delivered file and the transcription guide rather than guessing them.
 
+## Variant: transcription as its own control
+
+Only when the user answered "port as its own control" for `post-call-transcription` in Open decisions. Recording and transcription become two features: each has its own control, its own state and its own indicator, and each archive starts, stops and fails on its own. Steps 2 and 3 are unchanged.
+
+**Name each archive by its kind**, so every client and every server instance can tell them apart. The name is the only thing the client's `archiveStarted` event carries besides the ID. Keep the room in the app's own record of archives, not in the name. In `/recording/start` from `recipe-recording.md`, set `name: 'recording'` and `multiArchiveTag: 'recording'`.
+
+**Server.** A start route for the transcript, and stop routes that stop only their own kind. `/recording/stop` from `recipe-recording.md` stops every running archive of the session, which would end a running transcription too:
+
+```js
+// An archive with any other name, or none, is treated as a recording.
+const archiveKind = archive => (archive.name === 'transcript' ? 'transcript' : 'recording');
+
+app.post('/transcript/start', authMiddleware, async (request, response) => {
+  const roomName = request.body.room_name;
+  const sessionId = roomName && (await existingSessionIdFor(roomName));
+  if (!sessionId) {
+    return response.status(404).json({ error: { message: 'Room not found' } });
+  }
+  try {
+    const archive = await video.startArchive(sessionId, {
+      name: 'transcript',
+      outputMode: ArchiveOutputMode.INDIVIDUAL,
+      hasVideo: false,
+      hasTranscription: true,
+      transcriptionProperties: { primaryLanguageCode: 'en-US', hasSummary: false },
+      multiArchiveTag: 'transcript'
+    });
+    await meetings.setTranscriptArchive(roomName, archive.id);
+    response.json({ archiveId: archive.id, status: archive.status });
+  } catch (error) {
+    // Tell refusals apart as /recording/start does: 404 nobody connected, 409 already running or not possible.
+    const status = error.response && error.response.status;
+    console.error('Could not start transcription:', status, error.message);
+    response.status(status === 404 || status === 409 ? 409 : 502).json({
+      error: { message: status === 404 ? 'Nobody is in the call yet' : 'Could not start transcription' }
+    });
+  }
+});
+
+// Replaces the body of /recording/stop, and serves /transcript/stop with kind 'transcript'.
+async function stopRunning(sessionId, kind) {
+  const { items } = await video.searchArchives({ sessionId });
+  const running = items.filter(
+    archive => archiveKind(archive) === kind && (archive.status === 'started' || archive.status === 'paused')
+  );
+  await Promise.all(running.map(archive => video.stopArchive(archive.id)));
+  return running.map(archive => archive.id);
+}
+```
+
+Found by name and status, a stop works from any server instance and after server rotation gives the archive a new ID.
+
+**Client.** A second control next to the record control, calling `/transcript/start` and `/transcript/stop` the same way `postRecording` calls the recording routes. Show a failed start through the app's existing error display, as the record control does. A start that only logs leaves the user thinking the call is being transcribed. Replace the handlers from step 3 of `recipe-recording.md` with state per kind:
+
+```ts
+type ArchiveKind = 'recording' | 'transcript';
+const archiveKind = (name?: string): ArchiveKind => (name === 'transcript' ? 'transcript' : 'recording');
+
+// Archive ID → kind, for every archive running in this session.
+const runningArchives = new Map<string, ArchiveKind>();
+
+const updateArchiveState = () => {
+  const kinds = [...runningArchives.values()];
+  setIsRecording(kinds.includes('recording'));
+  setIsTranscribing(kinds.includes('transcript'));
+};
+
+session.on('archiveStarted', event => {
+  runningArchives.set(event.id, archiveKind(event.name));
+  updateArchiveState();
+});
+
+session.on('archiveStopped', event => {
+  runningArchives.delete(event.id);
+  updateArchiveState();
+});
+
+session.on('sessionDisconnected', () => {
+  runningArchives.clear();
+  updateArchiveState();
+});
+```
+
+A transcription records everyone's audio, so its indicator is a recording notice too: show it to every participant, as the recording indicator is.
+
 ## What behaves differently
 
 - **Asked for at start, not after.** The Twilio app decided after the room ended. On Vonage the decision is made when recording starts, and an archive started without the option stays without a transcript.
@@ -141,6 +236,8 @@ The ZIP holds one JSON document: segments with text, a channel and timings, and 
 - **Transcribing the composed archive**, or expecting a transcript from an automatically archived session.
 - **Replacing the watchable recording with the individual-stream archive.** Users lose the playable file. Start both.
 - **Starting two archives without `multiArchiveTag`.** The second start fails with 409.
+- **One stop for every archive when transcription has its own control.** `/recording/stop` from `recipe-recording.md` stops all running archives, so stopping the recording also ends the transcript. Stop by kind.
+- **Telling the kinds apart by archive ID on the client.** A client that joins late, or after server rotation, has only the IDs from `archiveStarted`. Use the name.
 - **Reading the archive status as the transcript's.** `available` or `uploaded` on the archive only says the recording is ready.
 - **`transcription` is missing from the `@vonage/video` 1.32.1 response typings**, like `multiArchiveTag` from the options. Pass your own type to `getArchive<T>()`; do not cast to `any`.
 - **Turning it on for every recording.** The Twilio app may have transcribed only some calls. Keep that condition, and pass the option only for those.
@@ -151,8 +248,8 @@ The ZIP holds one JSON document: segments with text, a channel and timings, and 
 
 ## Check it works
 
-1. Without credentials: unit-test the start route (the transcription options are passed, both archives carry a tag, a failed second start stops the first) and the callback handler with `video.getArchive` mocked for each transcription status, including `failed` with a good recording.
+1. Without credentials: unit-test the start route (the transcription options are passed, both archives carry a tag, a failed recording start starts no transcription, a failed transcription start keeps the recording running and returns `transcribed: false`) and the callback handler with `video.getArchive` mocked for each transcription status, including `failed` with a good recording.
 2. With credentials: record a short two-person call in which both speak, then stop. The callback log shows the archive finishing first and the transcription status reaching `available` or `uploaded` afterwards.
 3. The stored transcript has both speakers under their own names, in time order, and no stream ID or channel number is shown to users.
-4. With two archives: the composed one plays, and the indicator stays on until both have stopped.
+4. With two archives: the composed one plays, and the indicator stays on until both have stopped. With transcription as its own control: start both, stop the recording, and check that the transcription keeps running and its indicator stays on in every browser; a failed transcription start shows an error and leaves the recording alone.
 5. Re-run `detect.mjs`: no `post-call-transcription` hit remains.
