@@ -47,6 +47,10 @@ produces nothing.
    bucket, an S3-compatible store or an Azure container), or you accept Vonage cloud storage,
    where a file can be downloaded for 72 hours only.
 
+The callback URL and the storage target are account settings, not code. An agent cannot set
+them from the repository: name both as steps for the account owner, for every environment, and
+do not call the feature finished while they are open.
+
 ## Composed vs Individual-Stream Output
 
 The output mode is chosen when the archive starts and cannot be changed afterwards.
@@ -89,6 +93,15 @@ same time**. Each simultaneous archive of a session needs its own unique tag whe
 Use automatic archiving only when every session of that kind must be recorded. It bills every
 session, including short pre-call and connectivity tests, so never turn it on for those. Do not
 reuse a session ID that is automatically archived.
+
+A start can be refused for three different reasons: nobody is connected to the session yet,
+the session is relayed, or the session is already being recorded. Tell them apart from the error
+the server receives and give each its own message. Reporting every refusal as "already
+recording" hides the two that need fixing.
+
+Stopping must work from any server instance and after a restart. Find the running archive by
+its session, or keep the archive ID in storage every instance shares, never only in one
+process's memory.
 
 By default every stream is included. With manual stream selection, your server adds and removes
 streams during the recording and chooses audio, video or both for each one.
@@ -190,7 +203,12 @@ including clients that connect while recording is already in progress.
 - **Drive the recording indicator from those events**, on every client. Do not drive it from
   the button press: other participants never pressed it, and the start call may have failed.
 - The record control sends a request to **your server**, which checks that this user may
-  record and then starts the archive. Clients hold no credentials that can start one.
+  record and then starts the archive. Clients hold no credentials that can start one. The
+  request names the call in your application's own terms (the room or meeting), and the server
+  looks up the session and the archive. A server that acts on a session ID or archive ID sent by
+  a client lets any signed-in user record or stop someone else's call.
+- When two archives can run at once, keep the IDs of the running ones and clear the indicator
+  only when none is left. The first stop event does not mean recording has ended.
 - Clear the indicator on a terminal disconnect, with the rest of the base skill's teardown.
 - Telling participants they are being recorded is usually a legal requirement. The indicator
   is part of the feature, not decoration.
@@ -205,6 +223,9 @@ including clients that connect while recording is already in progress.
 6. Wire the client: the control calls your server, and the indicator follows archive events.
 7. Add the "recording ready" path from the callback, and a way to get a fresh download link or
    read from your own storage.
+8. Record one real call and watch the archive reach `uploaded` or `available`. Tests with a
+   mocked SDK cannot show that the session is routed, that a client was connected, or where the
+   file went, so report recording as unverified until this has run.
 
 ## Scope
 
@@ -234,6 +255,14 @@ broadcasts, live captions and post-call transcription are separate features.
 - **Showing the recording indicator from local button state** rather than archive events.
 - **Starting a new archive to change the layout**, instead of updating the layout of the one
   that is running.
+- **Starting the archive when someone joins or when a token is issued**, rather than from the
+  record control. Every call is then recorded and billed, and a failed start delays joining.
+- **Reporting every failed start as "already recording"**, when nobody was connected or the
+  session is relayed.
+- **Keeping the running archive's ID in one server process**, so another instance, or the same
+  one after a restart, cannot stop it.
+- **Calling recording done after mocked tests only**, with the callback URL and storage target
+  never set in the account.
 
 ## Gotchas
 
@@ -241,6 +270,10 @@ broadcasts, live captions and post-call transcription are separate features.
 - Streams published after the recording limit is reached are not recorded, and nothing reports
   it at the time.
 - Only one archive per session runs at a time unless each one is started with its own tag.
+- A server SDK's option types can lag behind the REST API (the tag for simultaneous archives is
+  one example). Check the SDK version first. If the option is missing, extend the option type or
+  call the REST endpoint with the same credentials. Do not switch SDK or platform for it.
+- Starting, stopping and starting again in one call gives two archives and two files, not one.
 - The archive created time in a callback is when the start call was made. Recording itself
   begins when the first stream is published, so the two can differ.
 - If upload to your storage fails and fallback is on, the file lands in Vonage cloud storage as
