@@ -1,0 +1,21 @@
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-recording.md
+  s_58a48e6538442e::t_5109067ebae4c9 1-282
+plugins/vonage-video-api/skills/twilio-to-vonage-video-api-web/references/recipe-post-call-transcription.md
+  s_58a48e6538442e::t_43146de58eeeee 1-158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a232e3791c9ad982a3638e152fe966f01489c0da",
+  "prompts": {},
+  "sessions": {
+    "s_58a48e6538442e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4e7a4ec5-6d08-4980-a65d-271a473af3cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
