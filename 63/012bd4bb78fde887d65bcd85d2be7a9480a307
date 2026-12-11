@@ -1,0 +1,21 @@
+plugins/vonage-video-api/skills/vonage-video-api-media-processors/SKILL.md
+  s_6dce176a83363c::t_ed1184009edc28 1-2,4-54,58-197
+  s_6dce176a83363c::t_a0f49d34d07466 3
+  s_6dce176a83363c::t_b1e569165f8d43 55-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "63012bd4bb78fde887d65bcd85d2be7a9480a307",
+  "prompts": {},
+  "sessions": {
+    "s_6dce176a83363c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "93a61572-4b3a-4e4e-a4ce-0e664f8c5ae7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
