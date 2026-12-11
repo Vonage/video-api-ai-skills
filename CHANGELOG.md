@@ -9,6 +9,11 @@ for what counts as a major, minor or patch change.
 
 ### Added
 
+- `vonage-video-api-media-processors`: SDK task skill for advanced noise suppression on the
+  publisher. It covers how it differs from built-in capture processing, where it runs (Chromium-based
+  browsers; iOS and Android with the transformers library), checking audio support once, turning it on
+  at publisher creation or during a call, setting the toggle from what the publisher runs, and keeping
+  the user's choice across mute, device switches, recreated publishers and rejoin.
 - Codex plugin: `plugins/vonage-video-api/.codex-plugin/plugin.json` and a repo marketplace at
   `.agents/plugins/marketplace.json`, so Codex can install the plugin with
   `codex plugin marketplace add Vonage/video-api-ai-skills`. `scripts/set-version.sh` updates both
@@ -53,6 +58,13 @@ for what counts as a major, minor or patch change.
   `maxDuration` is set to the expected call length.
 
 ### Fixed
+
+- `twilio-to-vonage-video-api-web`: the `noise-cancellation` row now points to
+  `vonage-video-api-media-processors`. It uses the awaitable support check, keeps Krisp's on-by-default
+  behaviour, sets the toggle from `getAudioFilter()` after init and after each change, and changes the
+  filter only while the Publisher has media and audio is on. In 2.36.0 a change before media or while
+  muted does nothing. It also removes the Krisp asset folder and script, and notes the CSP the
+  filter's assets need.
 
 - `twilio-to-vonage-video-api-web`, `vonage-video-api`: a rule and a pitfall against showing the call
   screen before the call record exists. `sessionConnected` fires before `session.connect` and
