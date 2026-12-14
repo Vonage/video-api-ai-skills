@@ -56,6 +56,25 @@ your server.
 
 If only the transcript is wanted, the individual-stream archive can be audio-only.
 
+Users see the two archives either as **two features** or as **one recording**. Keep the model
+the product already has. Do not split one record control into two, or merge two into one,
+without asking.
+
+- **Two features.** Recording and transcription each have their own control, state and
+  indicator. Track each archive by its ID, and let a stop event clear only the state of the
+  archive it names. A failed start affects only that feature. This is the simpler design:
+  nothing has to be coordinated, and a transcription that cannot start never blocks a recording.
+- **One recording.** One record action starts both, usually because the product made its
+  transcript from its single recording. Stop both from that same control, and keep the recording
+  indicator on until both have stopped. Start the composed archive first: if it fails, start
+  nothing else and report the failure. If only the transcription start fails, keep recording and
+  tell the user this call will have no transcript. Transcription can fail to start for reasons
+  that do not go away, such as region availability or an encrypted archive, and undoing the
+  recording each time would make recording impossible.
+
+With an automatic archive, only the transcription start can fail, and the recording continues
+either way.
+
 ## Transcription Has Its Own Status
 
 The archive's status and the transcription's status are separate. The transcription status sits
@@ -164,6 +183,10 @@ summary option before building one.
   transcript.
 - **Replacing the composed recording with an individual-stream one** to get a transcript, and
   losing the watchable file. Run both.
+- **Turning transcription on for every archive** when only some calls need it. It is billed per
+  minute, so keep the condition the product had.
+- **Calling it done after mocked tests only.** Report it as unverified until one real transcript
+  has arrived and its speakers were matched to the right people.
 
 ## Gotchas
 

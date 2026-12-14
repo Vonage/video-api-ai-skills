@@ -12,7 +12,7 @@ This recipe moves the server from Twilio to Vonage: the credentials it holds, th
 |---|---|---|
 | `token` | `"twilio"` in `package.json`, `require('twilio')` / `from 'twilio'`, `AccessToken`, `VideoGrant`, `toJwt(`, `.addGrant(`, `token.identity =`, `TWILIO_*` in code, a quoted `'/token` path | `identity` and `ttl` passed in the `AccessToken` options object; `new VideoGrant({ room })`; the route's auth middleware; where the identity comes from (query, body, or the logged-in user). Files the scanner skips: `.env.template` / `.env.example` (hidden), `README` setup steps, CI and deploy config (`.travis.yml`, `appveyor.yml`, `.github/workflows`, `Dockerfile`, `docker-compose.yml`, `app.json`, `render.yaml`, Helm or Kubernetes secrets), `engines` and `.nvmrc`. |
 
-Nearby IDs ported elsewhere: the client's request to the token route and how it reads the response are `recipe-connect-disconnect.md`. Twilio REST calls on the same server (`client.video.v1.rooms.create`, recordings, compositions, `statusCallback`) are `rest-api`, a `decide` row; see "Apps that create rooms through the Twilio REST API" below. A `region` option is `connect-region`.
+Nearby IDs ported elsewhere: the client's request to the token route and how it reads the response are `recipe-connect-disconnect.md`. Twilio REST calls on the same server (`client.video.v1.rooms.create`, `statusCallback`) are `rest-api`, and recordings, recording rules and compositions are `recording` (`recipe-recording.md`), both `decide` rows; see "Apps that create rooms through the Twilio REST API" below. A `region` option is `connect-region`.
 
 ## Before (Twilio)
 
@@ -175,8 +175,8 @@ Storing the Promise, not the resolved ID, makes two simultaneous first joins sha
 |---|---|---|
 | Room type `group` (the default) or `group-small` | `mediaMode: MediaMode.ROUTED` | Routed |
 | Room type `peer-to-peer` / `go` | `mediaMode: MediaMode.RELAYED`. Relayed sessions cannot be archived and suit two participants. | |
-| `recordParticipantsOnConnect: true` (REST room create): every room recorded from the start | `archiveMode: ArchiveMode.ALWAYS` (routed sessions only). It records and bills every session, so use it only when the Twilio app did the same. Part of the `rest-api` decision. | `manual` |
-| Recording rules switched on from the app (a Start/Stop Recording control) | Keep `manual` and start and stop archives from the app's own endpoints when the user presses the control (`mapping.md`, `rest-api`). | `manual` |
+| `recordParticipantsOnConnect: true` (REST room create): every room recorded from the start | `archiveMode: ArchiveMode.ALWAYS` (routed sessions only). It records and bills every session, so use it only when the Twilio app did the same. Part of the `recording` decision. | `manual` |
+| Recording rules switched on from the app (a Start/Stop Recording control) | Keep `manual` and start and stop archives from the app's own endpoints when the user presses the control (`recipe-recording.md`). | `manual` |
 | `region` connect option or a media region | `location: '<IPv4 address>'`, a hint for where the session is hosted. Part of the `connect-region` decision. | Chosen from the first client to connect |
 
 Keep `createSession({})` unless the plan says otherwise. Sessions never expire and cannot be deleted, so a stored `sessionId` stays valid; the plan decides whether a room name keeps its session for good (like the example) or gets a new one per meeting (store it with the meeting record).
@@ -202,7 +202,7 @@ During Plan, find what the app already has (a database client, an ORM, Redis, Fi
 | `new VideoGrant()`: any room | No equivalent: every token is signed for one `sessionId`. |
 | `new VideoGrant({ room })`: one room | The same `sessionId` scoping, always on. |
 | No roles | `role`: `publisher` (default: publish and subscribe), `subscriber` (subscribe only), `moderator` (also force-disconnect, force-unpublish, force-mute), publisher-only. Give each kind of user the lowest role that works; Twilio apps had no roles, so `publisher` keeps today's behavior. |
-| | `initialLayoutClassList`: layout classes for archives and broadcasts. Only with the `rest-api` decision. |
+| | `initialLayoutClassList`: layout classes for archives and broadcasts. Only with the `recording` or `rest-api` decision. |
 
 The route. The example keeps its trust model (no login, the user types a name and a room), which fits only apps without login:
 
