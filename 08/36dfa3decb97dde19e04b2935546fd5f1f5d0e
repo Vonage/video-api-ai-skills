@@ -1,0 +1,18 @@
+CHANGELOG.md
+  h_4202290f411bdc 12-19,98-102
+README.md
+  h_4202290f411bdc 83
+plugins/vonage-video-api/skills/vonage-video-api-media-processors/SKILL.md
+  h_4202290f411bdc 3,10,17-19,21,23-26,28-30,33-35,37-58,62-68,70-75,78,81,83,86-88,90-91,95-98,100-122,124,126-145,158-209,214-233,239-241,245-248,252-255,258-265,267-270,273-277,283-284,286-291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0836dfa3decb97dde19e04b2935546fd5f1f5d0e",
+  "prompts": {},
+  "humans": {
+    "h_4202290f411bdc": {
+      "author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
