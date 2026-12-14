@@ -1,0 +1,28 @@
+{
+  "name": "vonage-video-api",
+  "version": "1.0.0",
+  "description": "Skills for building with the Vonage Video API: the session/publisher/subscriber model, account setup, screen sharing, signaling, quality monitoring, active speaker detection, reconnection and session migration, go-live readiness audits, diagnostics and support bundles, enterprise networks (IP proxy, TURN), projects on OpenTok credentials and checking them, and migrating from Twilio Video or from OpenTok credentials.",
+  "author": {
+    "name": "Vonage",
+    "url": "https://developer.vonage.com"
+  },
+  "homepage": "https://developer.vonage.com/en/video/overview",
+  "repository": "https://github.com/Vonage/video-api-ai-skills",
+  "license": "Apache-2.0",
+  "keywords": ["vonage", "video", "webrtc", "opentok", "twilio-migration"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Vonage Video API",
+    "shortDescription": "Build, ship and migrate apps on the Vonage Video API",
+    "longDescription": "Skills for the Vonage Video API SDKs on Vonage Video or OpenTok credentials: sessions, publishers and subscribers, screen sharing, signaling, quality, active speaker, reconnection, go-live audits, diagnostics, enterprise networks, and migrating from Twilio Video or from OpenTok credentials.",
+    "developerName": "Vonage",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "websiteURL": "https://developer.vonage.com/en/video/overview",
+    "defaultPrompt": [
+      "Add screen sharing to my Vonage Video app",
+      "Migrate this Twilio Video web app to Vonage",
+      "Run a go-live readiness audit on my Vonage Video integration"
+    ]
+  }
+}

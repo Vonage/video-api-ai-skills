@@ -2,15 +2,16 @@
 
 Skills that improve the interaction with the Vonage Video API SDKs.
 
-Ships as a **Claude Code plugin** (`vonage-video-api`) and as plain [Agent Skills](https://agentskills.io),
-so it also works with Codex, Cursor, GitHub Copilot, Windsurf, Kiro, and any other tool that reads
-them.
+Ships as a **Claude Code plugin** and a **Codex plugin** (both `vonage-video-api`), and as plain
+[Agent Skills](https://agentskills.io), so it also works with Cursor, GitHub Copilot, Windsurf, Kiro,
+and any other tool that reads them.
 
 ## Install
 
-Two ways, pick one:
+Pick one:
 
 - **Claude Code plugin** (recommended for Claude Code): updates, one-command team setup.
+- **Codex plugin** (recommended for Codex CLI and Codex in the ChatGPT desktop app).
 - **`npx skills`** (any agent, including Claude Code): copies skills into your project.
 
 ### Claude Code plugin
@@ -39,6 +40,23 @@ To turn the plugin on for a whole project team, commit this to the project's `.c
 }
 ```
 
+### Codex plugin
+
+```bash
+codex plugin marketplace add Vonage/video-api-ai-skills
+```
+
+Then open the Plugins Directory (`/plugins` in Codex CLI), choose the **Vonage** marketplace and
+install **Vonage Video API**. To update, run `codex plugin marketplace upgrade vonage`.
+
+To turn the plugin on for a whole project team, commit this to the project's `.codex/config.toml`
+(Codex loads it only for trusted projects):
+
+```toml
+[plugins."vonage-video-api@vonage"]
+enabled = true
+```
+
 ### Any agent (`npx skills`)
 
 | Scope | Command |
@@ -62,6 +80,7 @@ For Kiro, use `-a kiro-cli`. To update, run `npx skills update`.
 | [`vonage-video-api-quality`](plugins/vonage-video-api/skills/vonage-video-api-quality/SKILL.md) | sdk | task | Media statistics, cumulative-counter deltas, stopping pollers on disconnect |
 | [`vonage-video-api-active-speaker`](plugins/vonage-video-api/skills/vonage-video-api-active-speaker/SKILL.md) | sdk | task | Active speaker from audio levels, smoothing and hold times, clearing speaker state |
 | [`vonage-video-api-reconnection`](plugins/vonage-video-api/skills/vonage-video-api-reconnection/SKILL.md) | sdk | task | SDK-owned reconnection, server rotation and session migration, media path changes, disconnect reasons, safe rejoin |
+| [`vonage-video-api-media-processors`](plugins/vonage-video-api/skills/vonage-video-api-media-processors/SKILL.md) | sdk | task | Advanced noise suppression: where it runs, support check, applying at creation or live, honest toggle state, choice kept across mute, device switch and new publishers |
 | [`vonage-video-api-archiving`](plugins/vonage-video-api/skills/vonage-video-api-archiving/SKILL.md) | sdk | task | Recording: routed-media prerequisite, composed vs individual-stream output, layout selection, archive lifecycle states, completion by webhook |
 | [`vonage-video-api-post-call-transcription`](plugins/vonage-video-api/skills/vonage-video-api-post-call-transcription/SKILL.md) | sdk | task | Transcript and AI summary from an individual-stream archive, transcription status, result format, matching channels to participants |
 | [`vonage-video-api-go-live`](plugins/vonage-video-api/skills/vonage-video-api-go-live/SKILL.md) | production | workflow | Read-only readiness audit: SDK known issues, Application ID parity, test matrix, rollout; GO / NO-GO report |
@@ -79,11 +98,15 @@ on its own platform; new projects use Vonage Video.
 ```
 .claude-plugin/
   marketplace.json          # makes this repo a Claude Code plugin marketplace ("vonage")
+.agents/plugins/
+  marketplace.json          # makes this repo a Codex plugin marketplace ("vonage")
 skills.sh.json              # tells `npx skills` where the skills live
 plugins/
   vonage-video-api/         # the plugin
     .claude-plugin/
-      plugin.json           # plugin manifest (name, version, metadata)
+      plugin.json           # Claude Code plugin manifest (name, version, metadata)
+    .codex-plugin/
+      plugin.json           # Codex plugin manifest (same name and version, plus Codex UI metadata)
     skills/
       <skill-name>/
         SKILL.md
@@ -111,6 +134,9 @@ Try the plugin from a clone without installing it:
 claude --plugin-dir ./plugins/vonage-video-api
 ```
 
+For Codex, add the clone as a local marketplace (`codex plugin marketplace add ./`) and install the
+plugin from `/plugins`.
+
 Or add the clone as a marketplace (`/plugin marketplace add ./`), which loads the plugin in place
 so edits apply on `/reload-plugins`.
 
@@ -125,8 +151,8 @@ claude plugin validate ./plugins/vonage-video-api
 ## Versioning
 
 The repo has one version, following [Semantic Versioning](https://semver.org). It lives in
-`plugins/vonage-video-api/.claude-plugin/plugin.json` and in every skill's `metadata.version`, and
-they always match. Changes are recorded in [`CHANGELOG.md`](CHANGELOG.md).
+`plugins/vonage-video-api/.claude-plugin/plugin.json`, `plugins/vonage-video-api/.codex-plugin/plugin.json`
+and every skill's `metadata.version`, and they always match. Changes are recorded in [`CHANGELOG.md`](CHANGELOG.md).
 
 | Bump | When |
 |---|---|
@@ -148,5 +174,5 @@ needs a bump. To release:
 3. Merge to `main`, then tag the merge commit `vx.y.z` and publish a GitHub release from the
    changelog section.
 
-CI fails if a skill's version differs from `plugin.json`, or if `CHANGELOG.md` has no section for
+CI fails if a skill's version or the Codex manifest version differs from `plugin.json`, or if `CHANGELOG.md` has no section for
 that version.
