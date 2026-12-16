@@ -1,0 +1,25 @@
+plugins/vonage-video-api/skills/vonage-video-api-account-setup/SKILL.md
+  s_e73ec2ca9caea3::t_a944e03ba4d340 3
+  s_e73ec2ca9caea3::t_63934633306703 239-240
+  s_e73ec2ca9caea3::t_0171f1cc1bafde 110-117,119-150
+  s_e73ec2ca9caea3::t_a0835ea0a0de40 118
+  s_e73ec2ca9caea3::t_d8e9cae7c0b1b7 70-71
+plugins/vonage-video-api/skills/opentok-credentials/scripts/opentok-credentials-validator.sh
+  s_e73ec2ca9caea3::t_f68f78f0088e74 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59832269e8873200993cdf09bd730d02d6af885e",
+  "prompts": {},
+  "sessions": {
+    "s_e73ec2ca9caea3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5360f91b-87f4-42b7-80a7-76bee3ee80cf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
