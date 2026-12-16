@@ -1,0 +1,23 @@
+README.md
+  s_e73ec2ca9caea3::t_f68f78f0088e74 76
+CHANGELOG.md
+  s_e73ec2ca9caea3::t_6e73860ebf20b9 12-17
+  s_e73ec2ca9caea3::t_1d4abf803a4249 34-35
+  s_e73ec2ca9caea3::t_94ea6f2a868edd 63-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "32fde7b6d57f95f56c147be01c87320a2d450ecd",
+  "prompts": {},
+  "sessions": {
+    "s_e73ec2ca9caea3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5360f91b-87f4-42b7-80a7-76bee3ee80cf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
