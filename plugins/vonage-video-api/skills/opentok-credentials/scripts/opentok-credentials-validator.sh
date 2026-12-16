@@ -8,7 +8,7 @@
 #   3. OpenTok token (decoded locally: JWT or the older T1== format)
 #
 # For OpenTok projects only (numeric API key + API secret). Vonage Video Applications use an
-# Application ID and a private key; this script does not check those.
+# Application ID and a private key: use vonage-credentials-validator.sh (vonage-video-api-account-setup).
 #
 # Run it in your own terminal. Never paste the secret or the token into a chat.
 #
