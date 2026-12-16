@@ -73,7 +73,7 @@ For Kiro, use `-a kiro-cli`. To update, run `npx skills update`.
 | Skill | Area | Type | Covers |
 |---|---|---|---|
 | [`vonage-video-api`](plugins/vonage-video-api/skills/vonage-video-api/SKILL.md) | sdk | base | Session/publisher/subscriber model, tokens, terminal-vs-transient lifecycle, teardown, publish state |
-| [`vonage-video-api-account-setup`](plugins/vonage-video-api/skills/vonage-video-api-account-setup/SKILL.md) | sdk | task | Sign-up, trial limits, Video application and credentials, Vonage CLI, callbacks, checking the setup |
+| [`vonage-video-api-account-setup`](plugins/vonage-video-api/skills/vonage-video-api-account-setup/SKILL.md) | sdk | task | Sign-up, trial limits, Video application and credentials, Vonage CLI, callbacks, checking Application ID, private key and token together |
 | [`opentok-credentials`](plugins/vonage-video-api/skills/opentok-credentials/SKILL.md) | sdk | task | Existing OpenTok projects: API key and secret, server-side use, checking key, secret, session and token together |
 | [`vonage-video-api-screenshare`](plugins/vonage-video-api/skills/vonage-video-api-screenshare/SKILL.md) | sdk | task | Screen publisher swap, capture configuration, restoring the camera |
 | [`vonage-video-api-signaling`](plugins/vonage-video-api/skills/vonage-video-api-signaling/SKILL.md) | sdk | task | In-session messaging, the echo rule, delivery during reconnection |
