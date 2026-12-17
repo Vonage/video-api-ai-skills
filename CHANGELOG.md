@@ -13,8 +13,8 @@ for what counts as a major, minor or patch change.
   that an Application ID, private key and client token belong together. It parses the key locally,
   creates a test session through the REST API, and checks a client token locally: signature,
   Application ID, `sub`, `scope`, expiry and ACL. It tells a `401 Quota Exceeded` balance problem
-  apart from rejected credentials. A new "Checking the Credentials" section explains how the user
-  runs it and how to read each result.
+  apart from rejected credentials. A new "Checking the Credentials" section explains how to run it
+  and how to read each result.
 - `vonage-video-api-media-processors`: SDK task skill for the built-in media processors on the
   publisher: advanced noise suppression, background blur and background replacement. It covers how
   noise suppression differs from built-in capture processing, where each effect runs (Chromium-based
@@ -38,6 +38,14 @@ for what counts as a major, minor or patch change.
   session with the `SESSION_ID` the user gave rather than the test session, and never prints
   secrets, REST JWTs or tokens. The `--debug` option, which printed the REST JWT, is gone. A UUID API
   key now points to `vonage-credentials-validator.sh`.
+- `opentok-credentials`, `vonage-video-api-account-setup`: guidance from the removed
+  `credentials-validator` skill is back. Both skills name their validator as the replacement for the
+  Credential Validator web tool, and a "Running the Check" section lets the agent run it:
+  pick the credential type (asking the user when both are set), check the setup without printing
+  values, ask before the live request, then report the result as valid for the checks run, invalid
+  or inconclusive. Before, the user always ran it. `opentok-credentials` also lists the other names
+  the OpenTok API key, secret, REST JWT and token go by, and links the Credential Validator guide;
+  `vonage-video-api-account-setup` links the Vonage Video authentication guide.
 - `twilio-to-vonage-video-api-web`: the migration report now has Converted, Remaining work,
   Architectural differences, Unsupported features and Effort estimate sections. Every full run ends
   with the report, even if verification fails. Apply notes the diff base before its first change, and
