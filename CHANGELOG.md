@@ -31,8 +31,13 @@ for what counts as a major, minor or patch change.
 
 ### Changed
 
-- `opentok-credentials`: the validator's header points Vonage Video Applications to
-  `vonage-credentials-validator.sh`.
+- `opentok-credentials`: the validator is now the newer version from the removed
+  `credentials-validator` skill. It verifies the token signature against the API secret for both JWT
+  and `T1==` tokens, where the old one only read the claims. It accepts `OPENTOK_API_KEY` and
+  `OPENTOK_API_SECRET` (with `API_KEY`, `PROJECT_ID` and `API_SECRET` as aliases), compares the token's
+  session with the `SESSION_ID` the user gave rather than the test session, and never prints
+  secrets, REST JWTs or tokens. The `--debug` option, which printed the REST JWT, is gone. A UUID API
+  key now points to `vonage-credentials-validator.sh`.
 - `twilio-to-vonage-video-api-web`: the migration report now has Converted, Remaining work,
   Architectural differences, Unsupported features and Effort estimate sections. Every full run ends
   with the report, even if verification fails. Apply notes the diff base before its first change, and
@@ -64,7 +69,8 @@ for what counts as a major, minor or patch change.
 
 - `plugins/vonage-video/`: leftover copy of the `credentials-validator` skill from before the plugin
   was renamed. No marketplace pointed at it. Its Vonage Video validator moved to
-  `vonage-video-api-account-setup`; its OpenTok validator was already in `opentok-credentials`.
+  `vonage-video-api-account-setup`, and its OpenTok validator replaced the older one in
+  `opentok-credentials`.
 
 ### Added
 

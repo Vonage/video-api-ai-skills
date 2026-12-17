@@ -82,35 +82,42 @@ the task skills unchanged. The client package does not decide the platform (see 
    belong together.
 2. **Session ID**: it asks the REST API about the session. A pass proves the session belongs to
    this API key.
-3. **Token**, if given: it decodes the token locally (JWT or `T1==`) and checks the issuer equals
-   the API key, the session ID matches, the role is present, the scope (JWT only) and the expiry.
-   It does not check the signature; the platform checks it when a client connects.
+3. **Token**, if given: it verifies the token locally, a JWT or the older `T1==` format. It
+   checks the signature against the API secret, that the token belongs to this API key and to
+   `SESSION_ID`, the role, the scope (JWT only) and the expiry. A passing signature proves this
+   project's secret signed the token.
 
-It also stops early if the API key is a UUID: that is a Vonage Video Application ID, and the project is
-on Vonage Video (`vonage-video-api-account-setup`).
+Without `SESSION_ID`, step 2 checks the test session instead, and step 3 skips the token's
+session with a warning. Set it to the session the client joins to check the whole chain.
+
+It also stops early if the API key is a UUID: that is a Vonage Video Application ID, and the
+project is on Vonage Video (`vonage-video-api-account-setup`, which has its own validator).
 
 The user runs it in their own terminal:
 
 ```bash
-export API_KEY=...            # the project's API key
-export API_SECRET=...         # the project's API secret
-export SESSION_ID=...         # optional: the failing session
-export OPENTOK_TOKEN=...      # optional: a token the client was given
-<skill-dir>/scripts/opentok-credentials-validator.sh -v
+export OPENTOK_API_KEY=...       # the project's API key (API_KEY and PROJECT_ID also work)
+export OPENTOK_API_SECRET=...    # the project's API secret (API_SECRET also works)
+export SESSION_ID=...            # optional: the session the client joins
+export OPENTOK_TOKEN=...         # optional: a token the client was given
+<skill-dir>/scripts/opentok-credentials-validator.sh
 ```
 
-Ask the user for the output with the token and secret left out. `-v` prints decoded token claims,
-which may include connection data; `--debug` also prints the short-lived REST JWT, so the user
-should not share that output.
+The script prints no secrets, REST JWTs or tokens, so the user can share its output. `-v` adds
+the HTTP status of each request. The process exit code is the overall result: `0` with a
+`[WARN]` is inconclusive, not a pass.
 
 | Result | Meaning | Next |
 |---|---|---|
-| `Invalid signature` at step 1 | The secret does not belong to this API key | Check the secret in the server's environment |
-| `Unauthorized token` at step 1 | The API key is unknown to the OpenTok API | Check the API key, and that it is an OpenTok key, not an Application ID |
-| `Invalid session id` at step 2 | The session was created by another project | Create sessions with the same API key the client uses |
-| Issuer does not match at step 3 | The token was made by another project's secret | Same project for session, token and client |
-| `application_id` in the token | The token came from a Vonage Video Application | The server and client are on different platforms; pick one |
-| Token expired | Token reused or expiry too short | Generate per join, longer expiry |
+| `rejected the REST JWT signature` at step 1 | The secret does not belong to this API key | Check the secret in the server's environment |
+| `rejected the project or environment` at step 1 | The API key is unknown to the OpenTok API | Check the API key, and that it is an OpenTok key, not an Application ID |
+| `rejected the session ID` at step 2 | The session was created by another project | Create sessions with the same API key the client uses |
+| `signature is invalid` at step 3 | The token was signed with another secret | Same project's secret on every server that makes tokens |
+| `project does not match the API key` at step 3 | The token was made for another project | Same project for session, token and client |
+| `session does not match SESSION_ID` | The token was made for another session | Generate the token for the session the client joins |
+| `application_id claim` | The token came from a Vonage Video Application | The server and client are on different platforms; pick one |
+| `expired` | Token reused or expiry too short | Generate per join, longer expiry |
+| `[WARN] … unavailable` | The API timed out or returned 5xx | Inconclusive. Run it again later |
 
 ## Mistakes to Avoid
 
