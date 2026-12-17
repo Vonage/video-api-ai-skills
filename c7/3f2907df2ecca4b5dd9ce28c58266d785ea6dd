@@ -1,0 +1,33 @@
+CHANGELOG.md
+  s_e73ec2ca9caea3::t_85a911952dcee8 16-17
+  s_e73ec2ca9caea3::t_b0b7e6dd92bc92 41-48
+plugins/vonage-video-api/skills/vonage-video-api-account-setup/SKILL.md
+  s_e73ec2ca9caea3::t_5555ca749faef7 299-300
+  s_e73ec2ca9caea3::t_6f9763ff928ed6 3-4
+  s_e73ec2ca9caea3::t_0e0f373a5883e0 31-32
+  s_e73ec2ca9caea3::t_17ee163b76a2b7 129-130,139-165
+  s_e73ec2ca9caea3::t_1fa0b3373d2d80 116-119
+plugins/vonage-video-api/skills/opentok-credentials/SKILL.md
+  s_e73ec2ca9caea3::t_f625028b3a37f6 187
+  s_e73ec2ca9caea3::t_c3c3932589d285 91-94
+  s_e73ec2ca9caea3::t_740bf77a3a8580 25-27
+  s_e73ec2ca9caea3::t_77706efa9389a1 42-52
+  s_e73ec2ca9caea3::t_53bc895b238eae 111,121-144
+  s_e73ec2ca9caea3::t_6b94f38ff2edcb 3-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c73f2907df2ecca4b5dd9ce28c58266d785ea6dd",
+  "prompts": {},
+  "sessions": {
+    "s_e73ec2ca9caea3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5360f91b-87f4-42b7-80a7-76bee3ee80cf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "aos-svg <artur.osinski@vonage.com>"
+    }
+  }
+}
