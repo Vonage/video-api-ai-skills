@@ -40,6 +40,15 @@ To turn the plugin on for a whole project team, commit this to the project's `.c
 }
 ```
 
+#### Claude desktop app
+
+The Vonage plugin shows up in the plugin directory only after you add its marketplace:
+
+1. Open **Plugins** and choose **Add marketplace**.
+2. Select **Add from a repository** and paste the repository URL:
+   `https://github.com/Vonage/video-api-ai-skills`.
+3. Open the **Vonage** marketplace and install **Vonage Video API**.
+
 ### Codex plugin
 
 ```bash
@@ -56,6 +65,15 @@ To turn the plugin on for a whole project team, commit this to the project's `.c
 [plugins."vonage-video-api@vonage"]
 enabled = true
 ```
+
+#### Codex in the ChatGPT desktop app
+
+The Vonage plugin shows up in the plugin directory only after you add its marketplace:
+
+1. In Codex, open **Plugins** from the sidebar and select **Add**.
+2. Choose the option to add a marketplace, then enter `Vonage/video-api-ai-skills` as its GitHub repository.
+3. Open the **Vonage** marketplace, select **Vonage Video API**, and install it.
+4. Start a new Codex chat to use the plugin's skills.
 
 ### Any agent (`npx skills`)
 
