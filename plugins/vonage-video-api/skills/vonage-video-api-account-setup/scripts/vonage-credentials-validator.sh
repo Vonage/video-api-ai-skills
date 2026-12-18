@@ -1,23 +1,31 @@
 #!/usr/bin/env bash
 #
-# Vonage Video credentials validator
-# ----------------------------------
-# Validates an Application ID and private key by:
-#   1. Checking and parsing the local PKCS#8 key
-#   2. Creating a Video session with a signed REST JWT
-#   3. Validating an optional client token locally
+# Vonage Video credentials validator (vonage-video-api-account-setup skill)
+# ------------------------------------------------------------------------
+# Checks, in order, that these belong to the same Vonage Video Application:
+#   1. Private key (read and parsed locally; must be an unencrypted PKCS#8 PEM file)
+#   2. Application ID + private key (creates a test session through the REST API)
+#   3. Client token (decoded and verified locally). If none is given, the script signs one for
+#      the test session and checks that instead; the token is never printed.
 #
-# Requirements: Bash 4+, curl, openssl, and Python 3 (jq is optional).
+# For Vonage Video Applications only (Application ID + private key). OpenTok projects use an API
+# key and secret; use opentok-credentials-validator.sh from the opentok-credentials skill.
+#
+# Run it in your own terminal. Never paste the private key or a token into a chat.
+#
+# Requirements: bash, curl, openssl, python3
 #
 # Usage:
 #   export VONAGE_APPLICATION_ID="your-application-id"
-#   export VONAGE_PRIVATE_KEY="$HOME/.config/vonage/private.key"
-#   bash vonage-credentials-validator.sh
-#   bash vonage-credentials-validator.sh --client-token-file "$HOME/.config/vonage/client.token"
+#   export VONAGE_PRIVATE_KEY="$HOME/.vonage/my-app-dev.key"   # path to the key file
 #
-# Options: --client-token-file PATH, --client-token TOKEN, -h|--help.
-# A token file is safer than passing a token as a command-line argument.
-
+#   ./vonage-credentials-validator.sh
+#   ./vonage-credentials-validator.sh --client-token-file "$HOME/.vonage/client.token"
+#   ./vonage-credentials-validator.sh -h
+#
+# A token file is safer than --client-token: command-line arguments can appear in shell
+# history, process listings and tool logs.
+#
 set -euo pipefail
 [[ $- == *x* ]] && set +x
 
@@ -31,23 +39,26 @@ WORK_DIR=''
 
 # ---------- flags ----------
 usage() {
-  sed -n '2,/^$/p' "$0" | sed 's/^#\s\?//'
-  cat <<'EOF'
+  cat <<EOF
+Usage: $(basename "$0") [options]
 
 Options:
-  --client-token-file PATH  Read a client token from a local file.
-  --client-token TOKEN     Validate a token value (prefer a token file).
-  -h, --help               Show this help.
+  --client-token-file PATH  Check a client token read from a local file.
+  --client-token TOKEN      Check a client token value (prefer a token file).
+  -h, --help                Show this help.
+
+Config is read from VONAGE_APPLICATION_ID and VONAGE_PRIVATE_KEY (a path to the key file).
+See the script header for details.
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --client-token-file)
-      [[ $# -ge 2 && -r "$2" ]] || { fail=''; printf '[FAIL] --client-token-file path is not readable\n'; EXITCODE=1; break; }
-      CLIENT_TOKEN=$(cat "$2"); shift 2 ;;
+      [[ $# -ge 2 && -r "$2" ]] || { printf '[FAIL] --client-token-file path is not readable\n' >&2; exit 2; }
+      CLIENT_TOKEN=$(tr -d '[:space:]' <"$2"); shift 2 ;;
     --client-token)
-      [[ $# -ge 2 ]] || { printf '[FAIL] --client-token requires a value\n'; EXITCODE=1; break; }
+      [[ $# -ge 2 ]] || { printf '[FAIL] --client-token requires a value\n' >&2; exit 2; }
       CLIENT_TOKEN="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) printf '[FAIL] Unknown option: %s\n' "$1" >&2; exit 2 ;;
@@ -82,18 +93,18 @@ json_claim() {
 v=json.load(sys.stdin)
 for part in sys.argv[1].split("."):
  v=v.get(part) if isinstance(v,dict) else None
-print("" if v is None else (json.dumps(v,separators=(",",":")) if isinstance(v,(dict,list)) else v))' "$path"
+print("" if v is None else (json.dumps(v,separators=(",",":")) if isinstance(v,(dict,list)) else v))' "$path" 2>/dev/null
 }
 
 session_id_from_response() {
   python3 -c 'import json,sys
 v=json.load(sys.stdin)
 if isinstance(v,list): v=v[0] if v else {}
-print(v.get("session_id",v.get("id","")) if isinstance(v,dict) else "")'
+print(v.get("session_id",v.get("id","")) if isinstance(v,dict) else "")' 2>/dev/null
 }
 
 acl_path() {
-  python3 -c 'import json,sys; v=json.load(sys.stdin); print(next(iter(v.get("acl",{}).get("paths",{})),""))'
+  python3 -c 'import json,sys; v=json.load(sys.stdin); print(next(iter(v.get("acl",{}).get("paths",{})),""))' 2>/dev/null
 }
 
 b64url_encode() {
@@ -163,7 +174,11 @@ create_session() {
       fi
       ;;
     401|403)
-      fail 'Vonage rejected the Application ID or private key. Verify that both belong to the same application.'
+      if grep -qi 'quota' "$WORK_DIR/session-response" 2>/dev/null; then
+        fail 'Vonage refused the request: quota exceeded. This is the account balance, not the credentials: trial minutes still need a positive balance.'
+      else
+        fail 'Vonage rejected the Application ID or private key. Verify that both belong to the same application.'
+      fi
       ;;
     000|5??)
       warn "Vonage Video API unavailable (HTTP $HTTP_STATUS); validation is inconclusive"
@@ -223,29 +238,29 @@ validate_token_claims() {
   local claims app exp iat sub scope acl now
   claims=$(b64url_decode "$TOKEN_PAYLOAD" || true)
   [[ "$claims" == \{* ]] || { fail 'Client token payload could not be decoded'; return; }
-  app=$(printf '%s' "$claims" | json_claim application_id)
+  app=$(printf '%s' "$claims" | json_claim application_id) || true
   if [[ "$app" == "$VONAGE_APPLICATION_ID" ]]; then
     pass 'Client token application ID matches'
   else
     fail 'Client token application ID does not match'
   fi
 
-  sub=$(printf '%s' "$claims" | json_claim sub)
+  sub=$(printf '%s' "$claims" | json_claim sub) || true
   if [[ "$sub" == video ]]; then
     pass 'Client token sub is video'
   else
     fail 'Client token sub is not video'
   fi
 
-  scope=$(printf '%s' "$claims" | json_claim scope)
+  scope=$(printf '%s' "$claims" | json_claim scope) || true
   if [[ "$scope" == session.connect ]]; then
     pass 'Client token scope is session.connect'
   else
     fail 'Client token scope is not session.connect'
   fi
 
-  exp=$(printf '%s' "$claims" | json_claim exp)
-  iat=$(printf '%s' "$claims" | json_claim iat)
+  exp=$(printf '%s' "$claims" | json_claim exp) || true
+  iat=$(printf '%s' "$claims" | json_claim iat) || true
   now=$(date +%s)
   if [[ "$exp" =~ ^[0-9]+$ && "$exp" -gt "$now" ]]; then
     pass 'Client token is not expired'
@@ -256,7 +271,7 @@ validate_token_claims() {
   if [[ "$iat" =~ ^[0-9]+$ && "$exp" =~ ^[0-9]+$ && $((exp - iat)) -gt 86400 ]]; then
     warn 'Client token TTL exceeds 24 hours'
   fi
-  acl=$(printf '%s' "$claims" | acl_path)
+  acl=$(printf '%s' "$claims" | acl_path) || true
   case "$acl" in
     '') fail 'Client token ACL claim is absent' ;;
     '/**') fail 'Client token ACL is unrestricted (/**)' ;;

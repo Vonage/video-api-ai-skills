@@ -1,6 +1,7 @@
 ---
 name: vonage-video-api-account-setup
-description: Covers setting up a Vonage account for the Video API from scratch — sign-up, the free trial and its limits, creating an application with the Video capability, the Application ID and private key, the Vonage CLI, callback URLs, and checking the setup works before writing code. Use before any other Vonage Video skill when the user has no Vonage account, no Video application, or no credentials yet. For a project that already has OpenTok API key and secret credentials, use opentok-credentials instead.
+description: Covers setting up a Vonage account for the Video API from scratch — sign-up, the free trial and its limits, creating an application with the Video capability, the Application ID and private key, the Vonage CLI, callback URLs, and checking the setup works before writing code, including a script that checks an Application ID, private key and client token belong together (the Vonage Video counterpart of the Credential Validator). Use before any other Vonage Video skill when the user has no Vonage account, no Video application, or no credentials yet. For a project that already has OpenTok API key and secret credentials, use opentok-credentials instead.
+compatibility: The checking script needs bash, curl, openssl and python3, and network access to the Vonage Video API.
 metadata:
   author: vonage-devrel
   version: "1.0.0"
@@ -27,6 +28,8 @@ matter to the user.
   environment variables themselves. Refer to secrets by variable name or file path only.
 - **Never read secret files.** Do not open `private.key`, `.vonagerc`,
   `~/.vonage/config.json`, or `.env` files. Check that a file exists, not what is in it.
+  The agent may run the bundled credentials validator, which reads the key itself and prints
+  none of it (see "Running the Check").
 
 ## Credentials
 
@@ -67,7 +70,8 @@ Application ID and private key.
 8. **Check it works** with the [Video API Playground](https://tools.vonage.com/video/playground)
    (Dashboard → Troubleshoot & Learn → Developer Tools → Video → Playground). Create a session
    with the new Application ID, then join it from two browser tabs. If both tabs see each
-   other, the account and application are ready.
+   other, the account and application are ready. To check from the terminal instead, see
+   "Checking the Credentials" below.
 
 Next, build the server that creates sessions and tokens with a Vonage Video API Server SDK (.NET, Java,
 Node.js, PHP, Python, Ruby). See the
@@ -105,6 +109,72 @@ vonage apps show <application-id>
 
 `vonage apps show` lists `VIDEO` under Capabilities when it worked. Check the result in the
 Playground as in the dashboard quickstart.
+
+## Checking the Credentials
+
+`scripts/vonage-credentials-validator.sh` checks from the terminal that the Application ID and
+private key work together, without the Playground. It is the Vonage Video counterpart of the
+OpenTok [Credential Validator](https://tokbox.com/tools/credential-validator/) web tool: use it
+when the user asks for the credential validator and has an Application ID and private key. For an
+API key and secret, use the validator in `opentok-credentials`. It checks, in order:
+
+1. **Private key**: it reads and parses the key file locally. It must be an unencrypted PKCS#8
+   PEM file (`-----BEGIN PRIVATE KEY-----`), as the Dashboard and the CLI save it.
+2. **Application ID and private key**: it signs a REST JWT and creates a test session. A pass
+   proves the two belong to the same application.
+3. **Client token**: it checks a token locally: signature against the private key, Application
+   ID, `sub`, `scope`, expiry, and an ACL limited to Video sessions. With no token given, it signs
+   one for the test session and checks that, without printing it.
+
+The script reads the Application ID and the key's path from the environment and prints no keys
+or tokens:
+
+```bash
+export VONAGE_APPLICATION_ID=...                       # the Application ID
+export VONAGE_PRIVATE_KEY="$HOME/.vonage/my-app-dev.key"  # the path to the key file
+<skill-dir>/scripts/vonage-credentials-validator.sh
+```
+
+To check a token the server issued, the user saves it to a file only they can read and passes
+`--client-token-file <path>`. Never use `--client-token <value>` in a command you write: the value
+ends up in shell history, process listings and tool logs.
+
+### Running the Check
+
+The agent runs it when the variables are set in the agent's own shell. Otherwise the user sets
+them and runs it in their own terminal, then shares the output.
+
+1. **Pick the credential type.** An Application ID and private key are checked here. An OpenTok
+   API key and secret are checked with `opentok-credentials`. If both are set or the project has
+   both, ask the user which to check; do not pick one.
+2. **Check the setup without printing values.** Test that `VONAGE_APPLICATION_ID` and
+   `VONAGE_PRIVATE_KEY` are set, and that the key path is a readable file (`test -r`). Never
+   open, print or copy the key. Check that the script exists and that `curl`, `openssl` and
+   `python3` are installed. Explain and fix a setup problem before going on. These exports last
+   only for the current shell; values to keep go in the user's own shell profile or secret store,
+   with the key file outside the repository.
+3. **Ask before the live check.** It creates a test session through
+   `https://video.api.vonage.com`. Tell the user which application it uses and ask to go ahead,
+   unless they asked for the check in their last message.
+4. **Run it** without shell tracing (`bash -x`) and without printing the environment.
+5. **Report** the exit code, every `[FAIL]` and `[WARN]` line, and one of three results:
+   - **Valid for these checks**: exit code `0`, no `[WARN]`. Say whether a client token was
+     checked, or only one the script signed itself.
+   - **Invalid**: any `[FAIL]`. Give the next step from the table below.
+   - **Inconclusive**: a `[WARN]`, a timeout or a 5xx. Run it again later. Never call the
+     credentials valid, and do not regenerate the key because of it.
+
+| Result | Meaning | Next |
+|---|---|---|
+| `must be an unencrypted PKCS#8 PEM file` | The file is a PKCS#1 key (`BEGIN RSA PRIVATE KEY`), encrypted, or not a key | Use the file the Dashboard or CLI saved, or generate a new key |
+| `VONAGE_PRIVATE_KEY path is not readable` | The variable holds the key contents, or the path is wrong | Set it to the file path |
+| `rejected the Application ID or private key` | The key belongs to another application, or the key was regenerated | Match the key to the Application ID; see key rotation below |
+| `quota exceeded` | The account balance is zero or used up | Add funds; see Trial and Billing |
+| `[WARN] … unavailable` | The API timed out or returned 5xx | Inconclusive. Run it again later |
+| `Client token signature is invalid` | The token was signed with a different key | Same application for the server's key and the client's session |
+| `application ID does not match` | The token came from another application | Same application for session, token and client |
+| `ACL is unrestricted (/**)` | The token grants more than Video sessions | Generate tokens with a server SDK instead of by hand |
+| `expired` | Token reused or expiry too short | Generate per join, with a longer expiry |
 
 CLI configuration is read from command-line flags first, then `.vonagerc` in the current
 directory, then `~/.vonage/config.json`. The first source found wins; values are not merged.
@@ -194,6 +264,8 @@ Vonage Dashboard goes through Vonage support.
   --show-all`, `--debug` on any command, `--json` or `--yaml` on `vonage apps create` (the output
   includes the private key), and `vonage apps capabilities update … video` without
   redirecting stdout.
+- **Asking for the private key or a token in chat to check them.** The user runs
+  `scripts/vonage-credentials-validator.sh` instead.
 - **Using a Vonage account's API key and secret to generate Video tokens.** On a Vonage
   account, tokens are signed with the application's private key.
 - **Creating a Vonage Video Application for a project that runs on OpenTok** when the user asked for
@@ -224,5 +296,7 @@ Vonage Dashboard goes through Vonage support.
   needs `VONAGE_APPLICATION_ID` and `VONAGE_PRIVATE_KEY` from this skill.
 - `opentok-credentials` — an existing OpenTok project's API key and secret, and checking them.
 - `opentok-to-vonage-video-api-web` — moving an OpenTok project to the application created here.
+- [Vonage Video authentication](https://developer.vonage.com/en/video/guides/authentication) —
+  the Application ID, private key, REST JWTs and client tokens the validator checks.
 - [Vonage Video getting started](https://developer.vonage.com/en/video/getting-started) and
   the [basic video chat tutorials](https://developer.vonage.com/en/tutorials/basic-video-chat/introduction/javascript).
