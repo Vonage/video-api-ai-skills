@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Sets the release version everywhere it lives: the plugin manifests (Claude Code and Codex) and every skill's
-# metadata.version. Usage: scripts/set-version.sh 1.2.0
+# Sets the release version in the plugin manifests (Claude Code and Codex). Usage: scripts/set-version.sh 1.2.0
 set -euo pipefail
 
 version="${1:-}"
@@ -18,18 +17,6 @@ for manifest in plugins/*/.claude-plugin/plugin.json plugins/*/.codex-plugin/plu
   sed -E "s/^(  \"version\": )\"[^\"]*\"/\1\"${version}\"/" "$manifest" > "$tmp"
   mv "$tmp" "$manifest"
   echo "updated $manifest"
-done
-
-for file in plugins/*/skills/*/SKILL.md; do
-  tmp="$(mktemp)"
-  awk -v v="$version" '
-    NR == 1 { print; next }
-    !done && /^---$/ { done = 1 }
-    !done && /^  version:/ { print "  version: \"" v "\""; next }
-    { print }
-  ' "$file" > "$tmp"
-  mv "$tmp" "$file"
-  echo "updated $file"
 done
 
 if ! grep -q "^## \[${version}\]" CHANGELOG.md; then

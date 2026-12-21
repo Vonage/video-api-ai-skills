@@ -151,13 +151,6 @@ jobs:
                 status=1
               fi
             fi
-            for file in "$plugin_dir"/skills/*/SKILL.md; do
-              skill_version="$(awk 'NR>1 && /^---$/ {exit} NR>1 && sub(/^  version:[[:space:]]*/, "") {gsub(/"/, ""); print; exit}' "$file")"
-              if [ "$skill_version" != "$version" ]; then
-                echo "::error file=$file::metadata.version '${skill_version}' must match ${manifest} version '${version}' (run scripts/set-version.sh ${version})"
-                status=1
-              fi
-            done
             echo "${manifest}: ${version}"
           done
           exit $status

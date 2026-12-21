@@ -7,6 +7,8 @@ for what counts as a major, minor or patch change.
 
 ## [Unreleased]
 
+## [1.0.1]
+
 ### Added
 
 - `vonage-video-api-account-setup`: `scripts/vonage-credentials-validator.sh` checks from the terminal
@@ -28,6 +30,38 @@ for what counts as a major, minor or patch change.
   `codex plugin marketplace add Vonage/video-api-ai-skills`. `scripts/set-version.sh` updates both
   manifests, and CI checks that their name and version match and that the Codex marketplace entries
   point at a valid plugin.
+- `vonage-video-api-archiving`: new skill for recording a session. It covers the routed-media
+  prerequisite, composed and individual-stream output, automatic and server-started archives, layout
+  selection, the archive lifecycle states, and completion by status webhook.
+- `vonage-video-api-post-call-transcription`: new skill for a transcript and optional AI summary made
+  from an individual-stream archive after the call: its own status, the result format, matching
+  channels to participants, and running it next to a watchable recording as a separate feature or as
+  part of one recording.
+- `twilio-to-vonage-video-api-web`: `recording` mapping row with `recipe-recording.md`. Twilio
+  Recordings, Recording Rules and Compositions port to Vonage archiving: start and stop endpoints behind
+  the app's auth, recording state from `archiveStarted` / `archiveStopped`, and the archive status
+  callback where the app handled recording callbacks. The recipe comes from a migration of Twilio's
+  React sample app: it tells a refused start apart (nobody connected, relayed session, already
+  recording), stops the archive from any server instance, and lists the callback URL and the storage
+  target as the user's steps. Recording hits move from `rest-api` to `recording`, and the scanner now
+  also finds `recordParticipantsOnConnect`, `room.isRecording` and the `recordingStarted` /
+  `recordingStopped` events.
+- `twilio-to-vonage-video-api-web`: `post-call-transcription` mapping row, scanner rule and
+  `recipe-post-call-transcription.md`, for apps that transcribe a recording after the call (Twilio
+  Conversational Intelligence or another speech-to-text service). The transcript is asked for when the
+  archive starts, on an individual-stream archive, next to a composed one when users also watch the
+  recording. Both start from the app's one record control, recording first, and a transcription that
+  cannot start leaves the recording running and tells the user. The Open decision also offers
+  transcription as its own control: archives named by kind, a start and stop route for each, and
+  client state and indicator per kind.
+- `twilio-to-vonage-video-api-web`: a rule that a ported recording is reported as unverified until a
+  real archive has reached `available` or `uploaded`, and Before production lines for recording and
+  post-call transcription in the report template.
+- `twilio-to-vonage-video-api-web`: `transcriptions` mapping row and scanner rule for Twilio
+  Real-Time Transcriptions (`receiveTranscriptions`, the `transcription` event), mapped to Vonage
+  Live Captions. A captions button in the call controls starts them: the app's existing show/hide
+  button becomes the trigger, or one is added. They stop when no participant has them on, and
+  `maxDuration` is set to the expected call length.
 
 ### Changed
 
@@ -79,41 +113,9 @@ for what counts as a major, minor or patch change.
   was renamed. No marketplace pointed at it. Its Vonage Video validator moved to
   `vonage-video-api-account-setup`, and its OpenTok validator replaced the older one in
   `opentok-credentials`.
-
-### Added
-
-- `vonage-video-api-archiving`: new skill for recording a session. It covers the routed-media
-  prerequisite, composed and individual-stream output, automatic and server-started archives, layout
-  selection, the archive lifecycle states, and completion by status webhook.
-- `vonage-video-api-post-call-transcription`: new skill for a transcript and optional AI summary made
-  from an individual-stream archive after the call: its own status, the result format, matching
-  channels to participants, and running it next to a watchable recording as a separate feature or as
-  part of one recording.
-- `twilio-to-vonage-video-api-web`: `recording` mapping row with `recipe-recording.md`. Twilio
-  Recordings, Recording Rules and Compositions port to Vonage archiving: start and stop endpoints behind
-  the app's auth, recording state from `archiveStarted` / `archiveStopped`, and the archive status
-  callback where the app handled recording callbacks. The recipe comes from a migration of Twilio's
-  React sample app: it tells a refused start apart (nobody connected, relayed session, already
-  recording), stops the archive from any server instance, and lists the callback URL and the storage
-  target as the user's steps. Recording hits move from `rest-api` to `recording`, and the scanner now
-  also finds `recordParticipantsOnConnect`, `room.isRecording` and the `recordingStarted` /
-  `recordingStopped` events.
-- `twilio-to-vonage-video-api-web`: `post-call-transcription` mapping row, scanner rule and
-  `recipe-post-call-transcription.md`, for apps that transcribe a recording after the call (Twilio
-  Conversational Intelligence or another speech-to-text service). The transcript is asked for when the
-  archive starts, on an individual-stream archive, next to a composed one when users also watch the
-  recording. Both start from the app's one record control, recording first, and a transcription that
-  cannot start leaves the recording running and tells the user. The Open decision also offers
-  transcription as its own control: archives named by kind, a start and stop route for each, and
-  client state and indicator per kind.
-- `twilio-to-vonage-video-api-web`: a rule that a ported recording is reported as unverified until a
-  real archive has reached `available` or `uploaded`, and Before production lines for recording and
-  post-call transcription in the report template.
-- `twilio-to-vonage-video-api-web`: `transcriptions` mapping row and scanner rule for Twilio
-  Real-Time Transcriptions (`receiveTranscriptions`, the `transcription` event), mapped to Vonage
-  Live Captions. A captions button in the call controls starts them: the app's existing show/hide
-  button becomes the trigger, or one is added. They stop when no participant has them on, and
-  `maxDuration` is set to the expected call length.
+- `metadata.version` in every skill's frontmatter. The version now lives only in the two plugin
+  manifests, which are what Claude Code and Codex read to deliver updates. `scripts/set-version.sh`
+  and CI no longer touch or check skill files.
 
 ### Fixed
 
@@ -128,18 +130,15 @@ for what counts as a major, minor or patch change.
   virtual background processors to `backgroundBlur` and `backgroundReplacement`, applies the user's
   choice at `initPublisher` and sets the controls from `getVideoFilter()`, and notes that a filter
   needs a camera source and that a replaced background is mirrored in the self-view.
-
 - `twilio-to-vonage-video-api-web`, `vonage-video-api`: a rule and a pitfall against showing the call
   screen before the call record exists. `sessionConnected` fires before `session.connect` and
   `session.publish` resolve, so a call screen switched on it can read a null room and crash on every
   join.
-
 - `twilio-to-vonage-video-api-web`: the `network-quality` row now says what the events carry. Publisher
   `networkConditionChanged` has no level (its `reason` is always `'networkConditionChanged'`), so the
   local level comes from `publisher.getStats()` → `mediaLink.transport.networkCondition`; remote levels
   come from `qualityScoreChanged`. Apply also forbids casting SDK events to `any` to read a field the
   typings do not have.
-
 - `twilio-to-vonage-video-api-web`: the `video-processors` and `noise-cancellation` rows now say where
   filters work. Video filters are offered in Chromium-based browsers only. Vonage documents Safari 26+,
   but background effects are not supported in Safari yet (a switch between filters never settled
@@ -147,22 +146,19 @@ for what counts as a major, minor or patch change.
   is Chromium-only. The rows also say to check
   `OT.hasMediaProcessorSupport` once instead of in render code, and to let one filter change settle
   before starting the next.
-
 - `twilio-to-vonage-video-api-web`: `applyVideoFilter`, `clearVideoFilter` and `publishVideo(true)`
   replace the Publisher's video track, like a device switch. The rendering pattern and the
   "Rendering the old track" pitfall now cover them: a self-view built from a copied track showed the
   unfiltered camera while other participants saw the filter. They also say to set `srcObject` again
   on extra elements, without clearing it in between.
-
 - `twilio-to-vonage-video-api-web`: Apply still leaves branding and docs for the report, but changes
   Twilio branding (page title, `manifest.json`, product names and logos in the UI) to Vonage. License
   and copyright notices stay as they are.
-
 - `twilio-to-vonage-video-api-web`, `opentok-to-vonage-video-api-web`: `scripts/detect.mjs` no longer
   splits mapping rows on an escaped `\|` inside a cell, which gave the `local-track-published` row a
   wrong status. The scanner now stops with an error if a mapping row has an unknown status.
 
-## [1.0.0] - 2026-11-26
+## [1.0.0]
 
 First versioned release of the `vonage-video-api` plugin.
 
@@ -181,5 +177,6 @@ First versioned release of the `vonage-video-api` plugin.
 - `twilio-to-vonage-video-api-web`, `opentok-to-vonage-video-api-web`: platform migration workflow
   skills.
 
-[Unreleased]: https://github.com/Vonage/video-api-ai-skills/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Vonage/video-api-ai-skills/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/Vonage/video-api-ai-skills/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Vonage/video-api-ai-skills/releases/tag/v1.0.0
