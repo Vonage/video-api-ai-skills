@@ -3,7 +3,6 @@ name: vonage-video-api-post-call-transcription
 description: Covers post-call transcription of a Vonage Video session — a transcript and optional AI summary produced from an individual-stream archive after the call ends, its own status lifecycle, the result format, and matching transcript channels to participants. Use when adding call transcripts, meeting notes, summaries or searchable call records to a Vonage Video or OpenTok application. For text shown during the call, that is live captions, not this.
 metadata:
   author: vonage-devrel
-  version: "1.0.0"
   product: video
   docs: https://developer.vonage.com/en/video/guides/transcription
 ---

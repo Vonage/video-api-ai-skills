@@ -3,7 +3,6 @@ name: vonage-video-api-archiving
 description: Covers recording a Vonage Video session (archiving) — the routed-media prerequisite, composed vs individual-stream output, automatic vs server-started archives, layout selection for composed archives, the archive lifecycle states, and that completion arrives as a status webhook rather than a return value. Use when adding recording, a record button, recording storage or playback of recorded calls to a Vonage Video or OpenTok application.
 metadata:
   author: vonage-devrel
-  version: "1.0.0"
   product: video
   docs: https://developer.vonage.com/en/video/guides/archiving/overview
 ---

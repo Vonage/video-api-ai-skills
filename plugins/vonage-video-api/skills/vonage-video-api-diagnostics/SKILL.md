@@ -4,7 +4,6 @@ description: Diagnose a failing Vonage Video app — publish or subscribe failur
 compatibility: Triage applies to every platform. The recorder, minimal repro and media-path tooling are for the web SDK.
 metadata:
   author: vonage
-  version: "1.0.0"
   product: video
   platforms: web
   docs: https://developer.vonage.com/en/video/overview

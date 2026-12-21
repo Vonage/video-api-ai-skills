@@ -3,7 +3,6 @@ name: vonage-video-api-media-processors
 description: Covers the built-in media processors on a Vonage Video publisher — advanced noise suppression for the microphone, and background blur and background replacement for the camera. Explains where each runs, checking audio and video support separately and once, turning an effect on at publisher creation or during a call, keeping the toggle or background picker in step with what the publisher runs, the self-view and mirroring traps of video effects, and keeping the user's choice across mute, camera off, device switches, new publishers and rejoin. Use when adding noise cancellation, background blur, virtual or replaced backgrounds, or an audio or video effects setting to a Vonage Video or OpenTok app, or replacing another provider's noise cancellation or video processors.
 metadata:
   author: vonage-devrel
-  version: "1.0.0"
   product: video
   docs: https://developer.vonage.com/en/video/guides/media-processor/overview
 ---
