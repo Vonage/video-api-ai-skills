@@ -169,8 +169,8 @@ claude plugin validate ./plugins/vonage-video-api
 ## Versioning
 
 The repo has one version, following [Semantic Versioning](https://semver.org). It lives in
-`plugins/vonage-video-api/.claude-plugin/plugin.json`, `plugins/vonage-video-api/.codex-plugin/plugin.json`
-and every skill's `metadata.version`, and they always match. Changes are recorded in [`CHANGELOG.md`](CHANGELOG.md).
+`plugins/vonage-video-api/.claude-plugin/plugin.json` and `plugins/vonage-video-api/.codex-plugin/plugin.json`,
+and they always match. Skills carry no version of their own. Changes are recorded in [`CHANGELOG.md`](CHANGELOG.md).
 
 | Bump | When |
 |---|---|
@@ -181,9 +181,9 @@ and every skill's `metadata.version`, and they always match. Changes are recorde
 Users only receive a new plugin release when the version in `plugin.json` changes, so every release
 needs a bump. To release:
 
-1. Move the `Unreleased` entries in `CHANGELOG.md` under a new `## [x.y.z] - YYYY-MM-DD` heading
+1. Move the `Unreleased` entries in `CHANGELOG.md` under a new `## [x.y.z]` heading
    and update the links at the bottom.
-2. Set the version everywhere:
+2. Set the version in both manifests:
 
    ```bash
    scripts/set-version.sh x.y.z
@@ -192,5 +192,5 @@ needs a bump. To release:
 3. Merge to `main`, then tag the merge commit `vx.y.z` and publish a GitHub release from the
    changelog section.
 
-CI fails if a skill's version or the Codex manifest version differs from `plugin.json`, or if `CHANGELOG.md` has no section for
+CI fails if the Codex manifest version differs from `plugin.json`, or if `CHANGELOG.md` has no section for
 that version.
