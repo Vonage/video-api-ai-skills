@@ -10,9 +10,9 @@ and any other tool that reads them.
 
 Pick one:
 
-- **[Claude Code plugin](#claude-code-plugin)** (recommended for Claude Code and the Claude desktop app): updates, one-command team setup.
-- **[Codex plugin](#codex-plugin)** (recommended for Codex CLI and Codex in the ChatGPT desktop app).
-- **[`npx skills`](#any-agent-npx-skills)** (any agent, including Claude Code): copies skills into your project.
+<img src="docs/images/claude.svg" width="20" height="20" alt=""> **[Claude Code plugin](#claude-code-plugin)** (recommended for Claude Code and the Claude desktop app): updates, one-command team setup.<br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/openai-dark.svg"><img src="docs/images/openai.svg" width="20" height="20" alt=""></picture> **[Codex plugin](#codex-plugin)** (recommended for Codex CLI and Codex in the ChatGPT desktop app).<br>
+<img src="docs/images/terminal.svg" width="20" height="20" alt=""> **[`npx skills`](#any-agent-npx-skills)** (any agent, including Claude Code): copies skills into your project.
 
 ### Claude Code plugin
 
